@@ -2,3 +2,4 @@ msal>=1.28
 requests>=2.31
 openpyxl>=3.1
 pytest>=8
+segno>=1.5

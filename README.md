@@ -21,8 +21,23 @@ OneDrive'daki (kişisel Microsoft hesabı) `.xlsx` tank haritasını, **diske ka
   macOS "tanımlanamayan geliştirici" derse: dosyaya sağ tık → Aç.
 - **Windows:** **`Tank Haritasi.bat`** dosyasına çift tıklayın (aynı adımlar).
 - Kapatmak için arayüzde sağ üstteki **Kapat**, ya da terminal penceresinde `Ctrl+C` / pencereyi kapatma.
-- Arayüz yalnızca bu bilgisayardan erişilir (127.0.0.1); telefon tarayıcısından başka cihaz bağlanamaz. Arayüz telefon
-  genişliğine uyumludur (alt gezinme çubuğu, büyük dokunma alanları, kaydırmalı canister haritası).
+- Normal başlatmada arayüz yalnızca bu bilgisayardan erişilir (127.0.0.1). Telefondan kullanmak için aşağıya bakın.
+
+## Telefondan kullanma (aynı Wi-Fi)
+1. Bilgisayarda **`Tank Haritasi Telefon.command`** (Mac) / **`Tank Haritasi Telefon.bat`** (Windows) ile açın
+   (ya da `python -m tank_haritasi gui --telefon`). Bilgisayar "gelen bağlantılara izin verilsin mi?" diye sorarsa
+   **İzin ver** deyin (Windows'ta yalnızca *Özel ağlar*).
+2. Bilgisayardaki arayüzde sağ üstteki **Telefon** düğmesine basın: QR kod ve 6 haneli kod çıkar (5 dakika geçerli, tek kullanımlık).
+3. Telefon kamerasıyla QR'ı okutun ya da telefonda gösterilen adresi açıp kodu yazın. Telefon artık bağlıdır.
+4. Simge için: iPhone'da Safari → Paylaş → **Ana Ekrana Ekle**; Android'de Chrome → ⋮ → **Ana ekrana ekle**.
+   iPhone'da simgeden ilk açılışta kod bir kez daha istenebilir (iOS ana ekran uygulamasının çerezleri ayrıdır).
+- Telefon, program bilgisayarda **telefon modunda açıkken** çalışır; bilgisayar kapalıysa ya da başka ağdaysanız açılmaz.
+  Bilgisayarın yerel adresi değişirse (modem yeniden başlayınca olabilir) telefondan yeniden eşleştirin.
+- Güvenlik: eşleşmemiş cihazlar hiçbir veri ya da oturum anahtarı alamaz; eşleşen telefona HttpOnly bir cihaz anahtarı
+  verilir, diskte (`.telefon_cihazlari.json`, git dışında) yalnızca SHA-256 özeti tutulur. 5 yanlış kodda kod iptal olur.
+  Telefondan programı kapatmak ve telefon eklemek/kaldırmak mümkün değildir; **Telefon → Tüm telefonları kaldır** ile
+  bütün telefonların erişimi bilgisayardan kesilir. Bağlantı HTTP'dir (şifrelenmez): yalnızca güvendiğiniz, parolalı
+  Wi-Fi'de kullanın; misafir/açık ağlarda kullanmayın.
 
 ## Kullanım (varsayılan hedef: TANK_HARITASI_TEST.xlsx)
 ```

@@ -4,6 +4,9 @@ PAGE = r"""<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark"><meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tank Haritası">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png">
 <title>Tank Haritası</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ccircle cx='22' cy='24' r='7' fill='%23fff'/%3E%3Ccircle cx='42' cy='24' r='7' fill='%23facc15'/%3E%3Ccircle cx='22' cy='44' r='7' fill='%2322c55e'/%3E%3Ccircle cx='42' cy='44' r='7' fill='%23f97316'/%3E%3C/svg%3E">
 <style>
@@ -44,6 +47,8 @@ input::placeholder,textarea::placeholder{color:var(--mut)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;white-space:nowrap;width:auto}
 .btn:hover{background:var(--surface2)}.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}.btn.primary:hover{filter:brightness(1.07)}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.btn.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+.qr{display:block;width:220px;height:220px;margin:8px auto;border-radius:12px;background:#fff;padding:4px}
+.pcode{font-size:34px;font-weight:700;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0}
 .btn:disabled{opacity:.55;cursor:not-allowed}.btn.loading{position:relative;color:transparent!important}
 .btn.loading::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid var(--acc-fg);border-top-color:transparent;animation:sp .7s linear infinite}
 .btn:not(.primary):not(.danger).loading::after{border-color:var(--acc);border-top-color:transparent}@keyframes sp{to{transform:rotate(360deg)}}
@@ -139,6 +144,7 @@ dialog .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
   </div>
   <div class="chips"><span class="chip" id="mode">…</span><span class="chip" id="bk"></span></div>
   <span class="spacer"></span>
+  <button class="btn ghost" id="phoneBtn" title="Telefondan erişim">Telefon</button>
   <button class="btn ghost" id="quit" title="Programı kapat">Kapat</button>
 </header>
 <nav class="tabs" id="tabs" aria-label="Bölümler">
@@ -265,7 +271,7 @@ dialog .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 <div id="toasts" aria-live="polite"></div>
 
 <script>
-const TOKEN="__TOKEN__";const $=id=>document.getElementById(id);
+const TOKEN="__TOKEN__",PHONE=__PHONE__;const $=id=>document.getElementById(id);
 function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==="class")e.className=v;else if(k.startsWith("on"))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v);}
   kids.flat().forEach(c=>{if(c==null||c===false)return;e.append(c instanceof Node?c:document.createTextNode(String(c)));});return e;}
 async function api(path,body){const o=body===undefined?{headers:{"X-Session-Token":TOKEN}}:{method:"POST",headers:{"X-Session-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body)};
@@ -295,6 +301,25 @@ $("commit").onclick=async()=>{const p=await api("/api/commit/prepare");
 $("quit").onclick=async()=>{const warn=S.staged?["Yüklenmemiş "+S.staged+" değişiklik kaybolur."]:["Tarayıcı sekmesini sonra kapatabilirsiniz."];
   if(!await ask("Program kapatılsın mı?",warn,"Kapat",!!S.staged))return;await api("/api/shutdown",{});
   document.body.textContent="";document.body.append(h("div",{style:"padding:40px;text-align:center"},h("h2",{},"Program kapatıldı"),h("p",{class:"mut"},"Bu sekmeyi kapatabilirsiniz.")));};
+
+/* ---- Telefon erişimi (yalnızca bilgisayarda yönetilir) */
+if(PHONE.remote){$("quit").hidden=true;$("phoneBtn").hidden=true;}
+let pTimer;
+$("phoneBtn").onclick=async()=>{const st=await api("/api/telefon");
+  if(!st.enabled){await ask("Telefon erişimi kapalı",["Telefondan kullanmak için programı kapatıp klasördeki “Tank Haritasi Telefon” dosyasıyla açın.",
+    "Telefon ve bilgisayar aynı Wi-Fi ağında olmalıdır."],"Tamam");return;}
+  const r=await api("/api/telefon/yeni",{});if(!r.ok){toast(r.message,"bad");return;}
+  const left=h("p",{class:"mut",style:"text-align:center"});let n=r.expires_in;
+  const tick=()=>{left.textContent=n>0?`Kod ${Math.floor(n/60)}:${String(n%60).padStart(2,"0")} içinde geçersiz olur · tek kullanımlık`:"Kodun süresi doldu";n--;};
+  clearInterval(pTimer);tick();pTimer=setInterval(tick,1000);
+  const devs=st.devices.length?h("p",{class:"mut"},"Bağlı telefonlar: "+st.devices.map(d=>d.label+" ("+d.paired+")").join(", ")):h("p",{class:"mut"},"Henüz bağlı telefon yok.");
+  const rm=st.devices.length?h("button",{class:"btn",type:"button",onclick:async()=>{if(!confirm("Tüm telefonların erişimi kaldırılsın mı?"))return;
+    const x=await api("/api/telefon/kaldir",{});toast(x.removed+" telefonun erişimi kaldırıldı","ok");$("dlg").close();}},"Tüm telefonları kaldır"):null;
+  await ask("Telefonu bağla",[h("p",{},"Telefon bu bilgisayarla aynı Wi-Fi'de olmalı. Telefon kamerasıyla QR kodu okutun:"),
+    r.qr?h("img",{class:"qr",src:r.qr,alt:"Eşleştirme QR kodu"}):null,
+    h("p",{},"ya da telefonda ",h("b",{},r.url)," adresini açıp bu kodu yazın:"),h("div",{class:"pcode"},r.code),left,
+    h("p",{class:"mut"},"Bağlandıktan sonra telefonda Paylaş → Ana Ekrana Ekle (Android: ⋮ → Ana ekrana ekle) ile simge oluşturabilirsiniz."),
+    devs,rm],"Kapat");clearInterval(pTimer);};
 
 /* ---- Tank haritası */
 const CCLS={"MAVİ":"cm","SARI":"cs","YEŞİL":"cy","TURUNCU":"ct"},CLET={"MAVİ":"M","SARI":"S","YEŞİL":"Y","TURUNCU":"T"};

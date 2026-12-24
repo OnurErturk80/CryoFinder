@@ -1022,3 +1022,141 @@ def test_patient_search_uses_all_words_and_optional_date(tmp_path):
     assert len(svc.rem_search("", "2026-10-09")["hits"]) == 2                           # yalnızca tarihle de aranır
     assert not svc.rem_search("")["ok"] and not svc.rem_search("y")["ok"]
     assert len(svc.map_find("ayşe yılmaz", 1, "2026-10-09")["hits"]) == 2
+
+
+# ---- telefondan (Wi-Fi) erişim
+def _req(port, path, *, method="GET", body=None, host=None, token=None, cookie=None, origin=None):
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    hdr = {"Host": host or f"127.0.0.1:{port}", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode(); hdr["Content-Type"] = "application/json"
+    if token: hdr["X-Session-Token"] = token
+    if cookie: hdr["Cookie"] = cookie
+    if origin: hdr["Origin"] = origin
+    c.request(method if body is None else "POST", path, body=data, headers=hdr)
+    r = c.getresponse()
+    out = (r.status, r.read().decode("utf-8", "replace"), dict(r.getheaders()))
+    c.close()
+    return out
+
+
+@pytest.fixture
+def phone_server(tmp_path, monkeypatch):
+    from tank_haritasi import telefon, webui
+    from tank_haritasi.telefon import PhoneAccess
+    monkeypatch.setattr(telefon, "lan_addresses", lambda: ["192.168.1.50"])
+    remote = {"on": False}
+    monkeypatch.setattr(webui, "is_local_peer", lambda ip: not remote["on"])
+    fake, svc = make_viz_service(tmp_path)
+    phone = PhoneAccess(tmp_path / "cihazlar.json")
+    srv, token = make_server(svc, tmp_path / "log.jsonl", phone=phone)
+    serve_in_thread(srv)
+    port = srv.server_address[1]
+    lan = f"192.168.1.50:{port}"
+    yield srv, token, port, lan, remote, phone, tmp_path
+    srv.shutdown(); srv.server_close()
+
+
+def test_default_server_stays_local_only(tmp_path):
+    fake, svc = make_viz_service(tmp_path)
+    srv, token = make_server(svc, tmp_path / "log.jsonl")
+    serve_in_thread(srv)
+    try:
+        assert srv.server_address[0] == "127.0.0.1"
+        port = srv.server_address[1]
+        st = json.loads(_req(port, "/api/telefon", token=token)[1])
+        assert st["enabled"] is False
+        assert "Telefon erişimi kapalı" in _req(port, "/api/telefon/yeni", body={}, token=token)[1]
+        assert _req(port, "/eslestir?k=x")[0] == 404
+    finally:
+        srv.shutdown(); srv.server_close()
+
+
+def test_unpaired_phone_sees_no_data_or_token(phone_server):
+    srv, token, port, lan, remote, phone, _ = phone_server
+    assert srv.server_address[0] == "0.0.0.0"
+    remote["on"] = True
+    code, page, _ = _req(port, "/", host=lan)
+    assert code == 200 and token not in page and "henüz bağlı değil" in page
+    assert _req(port, "/api/state", host=lan, token=token)[0] == 403          # anahtarı bilse bile çerez yok
+    assert _req(port, "/api/state", host="evil.example", token=token)[0] == 403
+    assert _req(port, "/api/shutdown", host=lan, token=token, body={})[0] == 403
+    # simge ve manifest herkese açık, veri içermez
+    s, body, h = _req(port, "/manifest.webmanifest", host=lan)
+    assert s == 200 and json.loads(body)["display"] == "standalone"
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", port); c.request("GET", "/icon-180.png", headers={"Host": lan})
+    r = c.getresponse(); png = r.read(); c.close()
+    assert r.status == 200 and png.startswith(b"\x89PNG") and r.getheader("Content-Type") == "image/png"
+
+
+def test_pair_with_code_then_use_app_from_phone(phone_server):
+    srv, token, port, lan, remote, phone, tmp_path = phone_server
+    pr = json.loads(_req(port, "/api/telefon/yeni", body={}, token=token)[1])        # bilgisayardan
+    assert pr["ok"] and len(pr["code"]) == 6 and pr["url"] == f"http://{lan}/" and pr["qr"].startswith("data:image/svg")
+    remote["on"] = True
+    assert _req(port, "/api/telefon/yeni", host=lan, body={}, token=token)[0] == 403   # telefondan yeni kod üretilemez
+    s, body, h = _req(port, "/api/eslestir", host=lan, origin=f"http://{lan}", body={"code": pr["code"]})
+    assert json.loads(body)["ok"] and "HttpOnly" in h["Set-Cookie"]
+    cookie = h["Set-Cookie"].split(";")[0]
+    devtoken = cookie.split("=", 1)[1]
+    code, page, _ = _req(port, "/", host=lan, cookie=cookie)
+    assert code == 200 and token in page and '"remote": true' in page
+    assert _req(port, "/api/state", host=lan, cookie=cookie, token=token)[0] == 200
+    assert _req(port, "/api/state", host=lan, cookie=cookie)[0] == 403                # oturum anahtarı yine gerekli
+    assert _req(port, "/api/shutdown", host=lan, cookie=cookie, token=token, body={})[0] == 403
+    assert _req(port, "/api/telefon/kaldir", host=lan, cookie=cookie, token=token, body={})[0] == 403
+    assert _req(port, "/api/telefon", host=lan, cookie=cookie, token=token)[0] == 403
+    # kod tek kullanımlık
+    assert not json.loads(_req(port, "/api/eslestir", host=lan, body={"code": pr["code"]})[1])["ok"]
+    # diskte anahtarın kendisi değil yalnızca özeti
+    stored = (tmp_path / "cihazlar.json").read_text(encoding="utf-8")
+    assert devtoken not in stored and "iPhone" in stored
+    # program yeniden açılınca da eşleşme geçerli
+    from tank_haritasi.telefon import PhoneAccess
+    assert PhoneAccess(tmp_path / "cihazlar.json").check(devtoken)
+    # bilgisayardan tümünü kaldır
+    remote["on"] = False
+    lst = json.loads(_req(port, "/api/telefon", token=token)[1])
+    assert len(lst["devices"]) == 1 and lst["devices"][0]["label"] == "iPhone"
+    assert json.loads(_req(port, "/api/telefon/kaldir", body={}, token=token)[1])["removed"] == 1
+    remote["on"] = True
+    assert _req(port, "/api/state", host=lan, cookie=cookie, token=token)[0] == 403
+
+
+def test_qr_link_pairs_once_and_redirects(phone_server):
+    srv, token, port, lan, remote, phone, _ = phone_server
+    key = phone.new_pairing()["key"]
+    remote["on"] = True
+    s, _, h = _req(port, f"/eslestir?k={key}", host=lan)
+    assert s == 303 and h["Location"] == "/" and h["Set-Cookie"].startswith("th_cihaz=")
+    s, page, h2 = _req(port, f"/eslestir?k={key}", host=lan)
+    assert s == 200 and "Set-Cookie" not in h2 and "süresi dolmuş" in page
+    assert _req(port, "/eslestir?k=yanlis", host=lan)[0] == 200
+
+
+def test_pairing_code_attempt_limit_and_expiry(tmp_path):
+    from tank_haritasi.telefon import MAX_ATTEMPTS, PAIR_TTL, PhoneAccess
+    now = [1000.0]
+    pa = PhoneAccess(tmp_path / "c.json", clock=lambda: now[0])
+    code = pa.new_pairing()["code"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(MAX_ATTEMPTS):
+        assert pa.pair(code=wrong) is None
+    assert pa.pair(code=code) is None                       # çok fazla deneme: kod iptal
+    code = pa.new_pairing()["code"]
+    now[0] += PAIR_TTL + 1
+    assert pa.pair(code=code) is None                       # süresi doldu
+    code = pa.new_pairing()["code"]
+    assert pa.pair(code=code) and not pa.check("uydurma") and not pa.check(None)
+
+
+def test_phone_launchers_pass_flag():
+    assert "--telefon" in Path("Tank Haritasi Telefon.command").read_text(encoding="utf-8")
+    assert "--telefon" in Path("Tank Haritasi Telefon.bat").read_text(encoding="utf-8")
+    import os
+    assert os.access("Tank Haritasi Telefon.command", os.X_OK)
+    assert '"$@"' in Path("Tank Haritasi.command").read_text(encoding="utf-8")
+    assert "gui %*" in Path("Tank Haritasi.bat").read_text(encoding="utf-8")

@@ -5,6 +5,9 @@
 
 # MSAL token önbelleği (refresh token içerir)
 .token_cache*
+
+# Eşleşmiş telefon kaydı (cihaz anahtarı özetleri)
+.telefon_cihazlari*
 *.bin
 
 # Değişiklik kaydı: örnek/hasta bilgisi içerebilir

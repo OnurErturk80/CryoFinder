@@ -11,7 +11,7 @@ from . import onedrive
 from .auth import AuthError, TokenProvider
 from .backup import Backuper, BackupError
 from .changelog import ChangeLog
-from .config import ConfigError, load_config
+from .config import ROOT, ConfigError, load_config
 from .editor import parse_change, run_changes
 from .excel_api import ExcelApiBackend, probe
 from .graph import GraphClient, GraphError
@@ -21,7 +21,8 @@ from .harita import DEVICES, describe_layout, scan_layout, summarize, tank_label
 from .planner import plan_embryo
 from .profile import profile_workbook
 from .service import EditService
-from .webui import make_server
+from .telefon import PhoneAccess, qr_terminal
+from .webui import make_server, phone_url
 
 
 def _confirm(question: str) -> bool:
@@ -198,9 +199,27 @@ def cmd_gui(args, cfg, client, tp):
     getter = (lambda: data) if data is not None else (lambda: onedrive.download(client, meta["id"]))
     backuper = Backuper(client, cfg.backup_folder, meta["name"], getter)
     svc = EditService(be, backuper, log, meta["name"], args.production)
-    srv, _ = make_server(svc, cfg.changelog_path, args.port)
-    url = f"http://127.0.0.1:{srv.server_address[1]}/"
+    phone = PhoneAccess(ROOT / ".telefon_cihazlari.json") if args.telefon else None
+    srv, _ = make_server(svc, cfg.changelog_path, args.port, phone=phone)
+    port = srv.server_address[1]
+    url = f"http://127.0.0.1:{port}/"
     print(f"Arayüz: {url}")
+    if phone is not None:
+        lan = phone_url(port)
+        print()
+        print("📱 Telefon erişimi AÇIK (aynı Wi-Fi'deki, eşleşmiş telefonlar).")
+        if lan:
+            print(f"   Telefonda açılacak adres: {lan}")
+            qr_terminal(lan)
+        else:
+            print("   ⚠ Bilgisayar bir yerel ağa bağlı görünmüyor; telefon bağlanamaz.")
+        if port != args.port:
+            print(f"   ⚠ {args.port} numaralı port dolu olduğu için {port} kullanılıyor; telefondaki ana ekran simgesi bu "
+                  "açılışta çalışmayabilir.")
+        print("   Telefonu bağlamak için bilgisayardaki arayüzde sağ üstteki 'Telefon' düğmesine basın.")
+        print("   Bilgisayar 'gelen bağlantılara izin verilsin mi?' diye sorarsa İzin Ver deyin (yalnızca özel/ev ağı).")
+        print("   Bağlantı şifrelenmez (HTTP): yalnızca güvendiğiniz, şifreli Wi-Fi'de kullanın; misafir ağında kullanmayın.")
+        print()
     print("Kapatmak için tarayıcıdaki 'Kapat' düğmesini, bu pencerede Ctrl+C'yi kullanın ya da pencereyi kapatın.")
     webbrowser.open(url)
     try:
@@ -265,7 +284,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--write-probe", action="store_true", help="Aynı değeri geri yazarak yazmayı da dene (onaylı)")
     s.set_defaults(fn=cmd_probe)
     s = sub.add_parser("gui", help="Tarayıcı arayüzünü başlat (yalnızca bu bilgisayardan erişilir)")
-    s.add_argument("--port", type=int, default=8765, help="tercih edilen port (doluysa otomatik seçilir)"); s.set_defaults(fn=cmd_gui)
+    s.add_argument("--port", type=int, default=8765, help="tercih edilen port (doluysa otomatik seçilir)")
+    s.add_argument("--telefon", action="store_true",
+                   help="aynı Wi-Fi'deki eşleşmiş telefonların da erişmesine izin ver"); s.set_defaults(fn=cmd_gui)
     sub.add_parser("profile", help="Hasta verisini göstermeden dosya yapısını özetle").set_defaults(fn=cmd_profile)
     s = sub.add_parser("yerler", help="Konum/boş yer özeti ve yer önerisi (kişi adı göstermez)")
     s.add_argument("--tank", type=int); s.add_argument("--straw", type=int, help="önerilecek straw sayısı")

@@ -17,7 +17,7 @@ if "%NEEDVENV%"=="1" (
   python -m venv --clear .venv
   if errorlevel 1 ( echo Sanal ortam olusturulamadi. & pause & exit /b 1 )
 )
-"%PY%" -c "import msal, openpyxl, requests" >nul 2>nul
+"%PY%" -c "import msal, openpyxl, requests, segno" >nul 2>nul
 if errorlevel 1 (
   echo Gerekli paketler yukleniyor ^(yalnizca ilk seferde^)...
   "%PY%" -m pip install --quiet --upgrade pip
@@ -32,6 +32,6 @@ if not errorlevel 1 (
   pause
   exit /b 0
 )
-"%PY%" -m tank_haritasi gui
+"%PY%" -m tank_haritasi gui %*
 echo Program kapandi.
 pause

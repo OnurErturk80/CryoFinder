@@ -15,7 +15,7 @@ if [ ! -x "$PY" ] || ! "$PY" -c "import sys" >/dev/null 2>&1; then
   echo "Sanal ortam hazırlanıyor (yalnızca ilk seferde veya bozuksa)..."
   python3 -m venv --clear .venv || { echo "Sanal ortam oluşturulamadı."; pause_exit 1; }
 fi
-if ! "$PY" -c "import msal, openpyxl, requests" >/dev/null 2>&1; then
+if ! "$PY" -c "import msal, openpyxl, requests, segno" >/dev/null 2>&1; then
   echo "Gerekli paketler yükleniyor (yalnızca ilk seferde, birkaç dakika sürebilir)..."
   "$PY" -m pip install --quiet --upgrade pip
   "$PY" -m pip install --quiet --only-binary=:all: -r requirements.txt || { echo "Paket kurulumu başarısız."; pause_exit 1; }
@@ -29,7 +29,7 @@ if [ ! -f .env ] || grep -q "AZURE_CLIENT_ID=0000" .env; then
   pause_exit 0
 fi
 echo "Microsoft girişi gerekirse tarayıcı açılır. Program hazır olunca arayüz de açılır."
-"$PY" -m tank_haritasi gui
+"$PY" -m tank_haritasi gui "$@"
 echo
 echo "Program kapandı."
 pause_exit 0
