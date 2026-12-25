@@ -1552,7 +1552,7 @@
     if (last.status === 'ok') {
       html += '<div class="savebox"><b>Kaydedildi</b><dl><dt>Dosya adı</dt><dd>' + esc(last.name) + '</dd><dt>Saat</dt><dd>' + esc(niceDate(last.time)) +
         '</dd><dt>Boyut</dt><dd>' + esc(sizeText(last.size)) + '</dd></dl>' +
-        '<p class="small" style="margin:10px 0 0">Seçtiğiniz klasörü bu sayfa göremez. Telefonun Dosyalar uygulamasında yukarıdaki adı aratarak bulabilirsiniz. Orada açılmıyorsa kaydetme tamamlanmamıştır, "Dosyayı kaydet"e yeniden basın.</p></div>';
+        '<p class="small" style="margin:10px 0 0">Seçtiğiniz klasörü bu sayfa göremez. Telefonda Dosyalar uygulamasında, bilgisayarda seçtiğiniz klasörde yukarıdaki adı aratarak bulabilirsiniz. Orada açılmıyorsa kaydetme tamamlanmamıştır, "Dosyayı kaydet"e yeniden basın.</p></div>';
     } else if (last.status === 'declined') {
       html += '<div class="notice warn">Kaydetme iptal edildi. İsterseniz yeniden deneyin.</div>';
     } else {
@@ -1585,6 +1585,8 @@
     var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     var useP = (window.claude && window.claude.use) ? window.claude.use('downloads') : Promise.resolve(null);
     awaitingSave = true;
+    // Claude dışında (telefona kurulu uygulama): önce paylaşım menüsü (Dosyalar'a / OneDrive'a kaydet), olmazsa indirme.
+    if (!(window.claude && window.claude.use) && (pickerSave(blob, name) || shareFile(blob, name))) return;
     useP.then(function (dl) {
       if (!dl) { return fallbackDownload(blob, name); }
       return dl.save({ filename: name, data: blob }).then(function () {
@@ -1594,6 +1596,34 @@
         else fallbackDownload(blob, name);
       });
     });
+  }
+  // Bilgisayar (Chrome/Edge): "Farklı kaydet" penceresi; OneDrive klasörü doğrudan seçilebilir.
+  function pickerSave(blob, name) {
+    if (typeof window.showSaveFilePicker !== 'function' || window.self !== window.top) return false;
+    window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Excel dosyası',
+      accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] })
+      .then(function (h) {
+        return h.createWritable().then(function (w) { return w.write(blob).then(function () { return w.close(); }); })
+          .then(function () { recordSave({ status: 'ok', name: h.name || name, size: blob.size, time: new Date() }); });
+      }).catch(function (e) {
+        if (e && e.name === 'AbortError') recordSave({ status: 'declined', name: name, time: new Date() });
+        else fallbackDownload(blob, name);
+      });
+    return true;
+  }
+  // Telefon/tablet: paylaşım menüsü (Dosyalar'a kaydet, OneDrive). Bilgisayarda kullanılmaz.
+  function shareFile(blob, name) {
+    if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return false;
+    var file;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) { return false; }
+    if (!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }))) return false;
+    navigator.share({ files: [file] }).then(function () {
+      recordSave({ status: 'ok', name: name, size: blob.size, time: new Date() });
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') recordSave({ status: 'declined', name: name, time: new Date() });
+      else fallbackDownload(blob, name);
+    });
+    return true;
   }
   function fallbackDownload(blob, name) {
     try {

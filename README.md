@@ -39,6 +39,21 @@ OneDrive'daki (kişisel Microsoft hesabı) `.xlsx` tank haritasını, **diske ka
   bütün telefonların erişimi bilgisayardan kesilir. Bağlantı HTTP'dir (şifrelenmez): yalnızca güvendiğiniz, parolalı
   Wi-Fi'de kullanın; misafir/açık ağlarda kullanmayın.
 
+## Kendi başına çalışan uygulama (telefon ve bilgisayar; hesap gerekmez)
+`docs/` klasörü, "Tank haritası · yer önerisi" aracının kurulabilir sürümüdür: Excel dosyası seçilir, harita/arama/yer önerisi
+cihazda çalışır, değişiklikler yeni bir kopyaya yazılır. Kütüphaneler içindedir (`docs/vendor/`), internet, Claude ya da
+GitHub hesabı gerekmez; Excel dosyası hiçbir yere gönderilmez ve önbelleğe alınmaz.
+- **Bilgisayar, kurulumsuz:** `docs/index.html` dosyasına çift tıklayın (Chrome, Edge veya Safari). Kaydederken
+  Chrome/Edge "Farklı kaydet" penceresi açar; OneDrive klasörünü doğrudan seçebilirsiniz.
+- **Telefon (ve istenirse bilgisayar) için tek seferlik yayın:** GitHub'da **Settings → Pages** → *Deploy from a branch* →
+  bu dal ve **/docs** klasörü → Save. Adres: `https://onurerturk80.github.io/CryoFinder/`.
+  - iPhone: Safari'de açın → Paylaş → **Ana Ekrana Ekle**. Kendi simgesiyle, çubuksuz tam ekran açılır; ilk açılıştan
+    sonra internetsiz de çalışır. Kaydet → paylaşım menüsünden **Dosyalar'a Kaydet** veya **OneDrive**.
+  - Android: Chrome → ⋮ → **Uygulamayı yükle / Ana ekrana ekle**.
+  - Bilgisayar: Chrome/Edge adres çubuğundaki **Yükle** simgesi; Mac Safari'de Dosya → **Dock'a Ekle**.
+- Kaynak tektir: `yapit/tank_haritasi.html` (Claude yapıtı da bundan). Değiştirdikten sonra `python yapit/uygulama_olustur.py`
+  çalıştırın; test, `docs/`'un güncel olmadığını yakalar.
+
 ## Kullanım (varsayılan hedef: TANK_HARITASI_TEST.xlsx)
 ```
 python -m tank_haritasi login                # tarayıcı olmayan ortamda: --device-code

@@ -1160,3 +1160,18 @@ def test_phone_launchers_pass_flag():
     assert os.access("Tank Haritasi Telefon.command", os.X_OK)
     assert '"$@"' in Path("Tank Haritasi.command").read_text(encoding="utf-8")
     assert "gui %*" in Path("Tank Haritasi.bat").read_text(encoding="utf-8")
+
+
+# ---- kendi başına çalışan uygulama (docs/)
+def test_standalone_app_is_built_from_source_and_needs_no_internet():
+    import subprocess, sys
+    before = {p: p.read_bytes() for p in Path("docs").rglob("*") if p.is_file()}
+    subprocess.run([sys.executable, "yapit/uygulama_olustur.py"], check=True, capture_output=True)
+    after = {p: p.read_bytes() for p in Path("docs").rglob("*") if p.is_file()}
+    assert before == after, "docs/ güncel değil: python yapit/uygulama_olustur.py çalıştırın"
+    html = Path("docs/index.html").read_text(encoding="utf-8")
+    assert "cdnjs" not in html and "https://" not in html.split("<script>")[0]       # dış kütüphane yok
+    assert 'vendor/xlsx.full.min.js' in html and 'apple-mobile-web-app-capable' in html
+    assert json.loads(Path("docs/manifest.webmanifest").read_text(encoding="utf-8"))["display"] == "standalone"
+    sw = Path("docs/sw.js").read_text(encoding="utf-8")
+    assert "vendor/jszip.min.js" in sw and ".xlsx" not in sw.split("const FILES")[1].split("\n")[0]
