@@ -1175,3 +1175,21 @@ def test_standalone_app_is_built_from_source_and_needs_no_internet():
     assert json.loads(Path("docs/manifest.webmanifest").read_text(encoding="utf-8"))["display"] == "standalone"
     sw = Path("docs/sw.js").read_text(encoding="utf-8")
     assert "vendor/jszip.min.js" in sw and ".xlsx" not in sw.split("const FILES")[1].split("\n")[0]
+
+
+def test_pc_package_has_launchers_icons_and_app():
+    import subprocess, sys, zipfile
+    subprocess.run([sys.executable, "yapit/uygulama_olustur.py", "--paket"], check=True, capture_output=True)
+    z = zipfile.ZipFile("dist/Tank-Haritasi-bilgisayar.zip")
+    names = set(z.namelist())
+    root = "Tank Haritası/"
+    for need in ("uygulama/index.html", "uygulama/vendor/xlsx.full.min.js", "uygulama/windows/kurulum.ps1",
+                 "uygulama/windows/tank-haritasi.ico", "Windows kurulum.cmd", "BENİ OKU.txt",
+                 "Tank Haritası.app/Contents/Info.plist", "Tank Haritası.app/Contents/MacOS/TankHaritasi",
+                 "Tank Haritası.app/Contents/Resources/AppIcon.icns"):
+        assert root + need in names, need
+    exe = z.getinfo(root + "Tank Haritası.app/Contents/MacOS/TankHaritasi")
+    assert (exe.external_attr >> 16) & 0o111                                   # Mac'te çalıştırılabilir
+    assert z.read(root + "uygulama/windows/tank-haritasi.ico")[:4] == b"\x00\x00\x01\x00"
+    assert z.read(root + "Tank Haritası.app/Contents/Resources/AppIcon.icns")[:4] == b"icns"
+    assert not any(n.endswith((".xlsx", ".jsonl", ".env")) or "AZURE" in n for n in names)   # veri/gizli bilgi yok

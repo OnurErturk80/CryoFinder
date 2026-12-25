@@ -1,7 +1,7 @@
 // Çevrimdışı çalışma: uygulama dosyaları önbellekte tutulur. Hasta verisi/Excel dosyası asla önbelleğe alınmaz
 // (dosya yalnızca seçildiği anda cihazın belleğinde işlenir).
-const CACHE = 'tank-haritasi-83c7112bd3de';
-const FILES = ["./", "index.html", "manifest.webmanifest", "vendor/xlsx.full.min.js", "vendor/jszip.min.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = 'tank-haritasi-c6685e053b7a';
+const FILES = ["./", "index.html", "manifest.webmanifest", "vendor/xlsx.full.min.js", "vendor/jszip.min.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "vendor/fonts/barlow-latin-400-normal.woff2", "vendor/fonts/barlow-latin-500-normal.woff2", "vendor/fonts/barlow-latin-600-normal.woff2", "vendor/fonts/barlow-latin-ext-400-normal.woff2", "vendor/fonts/barlow-latin-ext-500-normal.woff2", "vendor/fonts/barlow-latin-ext-600-normal.woff2", "vendor/fonts/barlow-semi-condensed-latin-600-normal.woff2", "vendor/fonts/barlow-semi-condensed-latin-700-normal.woff2", "vendor/fonts/barlow-semi-condensed-latin-ext-600-normal.woff2", "vendor/fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

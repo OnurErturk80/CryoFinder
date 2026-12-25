@@ -1,0 +1,16 @@
+#!/bin/bash
+# Tank Haritası'nı adres çubuğu olmayan bir uygulama penceresinde açar (Chrome/Edge/Brave varsa), yoksa Safari'de.
+DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+APP="$DIR/uygulama/index.html"
+if [ ! -f "$APP" ]; then
+  osascript -e 'display alert "Tank Haritası" message "“uygulama” klasörü bulunamadı. Tank Haritası.app ile uygulama klasörü aynı yerde durmalı."'
+  exit 1
+fi
+URL="file://${APP// /%20}"
+for B in "Google Chrome" "Microsoft Edge" "Brave Browser" "Chromium"; do
+  if open -Ra "$B" >/dev/null 2>&1; then
+    open -na "$B" --args --app="$URL" --window-size=1280,860
+    exit 0
+  fi
+done
+open -a Safari "$APP" 2>/dev/null || open "$APP"
