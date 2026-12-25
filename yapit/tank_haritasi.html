@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tank haritası · yer önerisi</title>
+<meta name="claude:search" content="Telefonda çalışan tank haritası aracı. Bir Excel tank haritası dosyası seçilir; hasta aranır, kanister ve goblet haritası görülür, dondurulacak embriyo, oosit ya da sperm için boş yer önerilir ve konumlar dosyanın yeni bir kopyasına yazılıp indirilir.">
+<style>
+  :root {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    --bg: #eef3f7;
+    --surface: #ffffff;
+    --ink: #0d1b2a;
+    --ink-2: #4b5d72;
+    --ink-3: #7a8a9c;
+    --line: #d2dce6;
+    --line-strong: #b7c4d2;
+    --primary: #0d1b2a;
+    --on-primary: #ffffff;
+    --warn-bg: #fff4d6;
+    --warn-ink: #6a4a00;
+    --ok-bg: #e2f4ea;
+    --ok-ink: #14532d;
+    --err-bg: #fde8e6;
+    --err-ink: #8a1c13;
+    --mavi: #2f6fde;
+    --sari: #f3c623;
+    --turuncu: #ee7c22;
+    --yesil: #2ea35b;
+    --focus: #2f6fde;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b141f; --surface: #121f2e; --ink: #e8eef5; --ink-2: #a5b4c5; --ink-3: #7487a0;
+      --line: #25364a; --line-strong: #364d66; --primary: #e8eef5; --on-primary: #0b141f;
+      --warn-bg: #3a2f10; --warn-ink: #f4d98a; --ok-bg: #12351f; --ok-ink: #9fe0b8;
+      --err-bg: #3d1a17; --err-ink: #f5b3ac; --focus: #6ea2ff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b141f; --surface: #121f2e; --ink: #e8eef5; --ink-2: #a5b4c5; --ink-3: #7487a0;
+    --line: #25364a; --line-strong: #364d66; --primary: #e8eef5; --on-primary: #0b141f;
+    --warn-bg: #3a2f10; --warn-ink: #f4d98a; --ok-bg: #12351f; --ok-ink: #9fe0b8;
+    --err-bg: #3d1a17; --err-ink: #f5b3ac; --focus: #6ea2ff;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", "SF Pro Text", Roboto, "Helvetica Neue", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 8px 0 6px; font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 1.125rem; margin: 0 0 12px; font-weight: 650; }
+  p { margin: 0 0 8px; }
+  .lede { color: var(--ink-2); max-width: 46ch; }
+  section { padding: 22px 0; border-top: 1px solid var(--line); }
+  section:first-of-type { border-top: 0; }
+  section { scroll-margin-top: 72px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 0.875rem; }
+  .hidden { display: none !important; }
+
+  label.field { display: block; margin-bottom: 14px; }
+  label.field > span { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; color: var(--ink-2); }
+  input[type="text"], input[type="date"], input[type="number"], select {
+    width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+  }
+  input::placeholder { color: var(--ink-3); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
+
+  button, .btn {
+    font: inherit; font-weight: 600; min-height: 48px; padding: 10px 18px; border-radius: 8px;
+    border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-align: center;
+  }
+  button.secondary, .btn.secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+  button.quiet { background: transparent; border-color: transparent; color: var(--ink-2); min-height: 44px; padding: 8px 10px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-block { width: 100%; }
+  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  input[type="file"]:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .notice { padding: 10px 12px; border-radius: 8px; font-size: 0.9375rem; margin: 12px 0; }
+  .notice.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .notice.ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .notice.err { background: var(--err-bg); color: var(--err-ink); }
+  .notice ul { margin: 6px 0 0; padding-left: 18px; }
+
+  .filebar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 14px 0 4px; }
+  .filebar strong { word-break: break-all; }
+  .tally { font-variant-numeric: tabular-nums; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink-2); font-weight: 600; }
+  table.cap { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+  table.cap td { padding: 7px 0; border-top: 1px solid var(--line); }
+  table.cap td:last-child { text-align: right; white-space: nowrap; }
+
+  fieldset.tanks { border: 0; padding: 0; margin: 0 0 14px; }
+  fieldset.tanks legend { font-size: 0.875rem; font-weight: 600; color: var(--ink-2); padding: 0; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .chip span { display: inline-flex; flex-direction: column; min-height: 48px; justify-content: center; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); line-height: 1.2; }
+  .chip span small { color: var(--ink-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  .chip input:checked + span { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .chip input:checked + span small { color: inherit; opacity: 0.8; }
+  .chip input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .chip.off span { border-style: dashed; color: var(--ink-3); background: transparent; }
+  .straws { display: grid; gap: 10px; margin-bottom: 12px; }
+  .straw-row { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 8px; align-items: center; }
+  .straw-row button { min-height: 46px; padding: 8px 12px; }
+  @media (max-width: 400px) { .straw-row { grid-template-columns: 1fr auto; } .straw-row select { grid-column: 1 / -1; } }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+  .plan { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .plan.chosen { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .plan-head h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; }
+  .plan-head span { color: var(--ink-2); font-size: 0.875rem; }
+  .place { padding: 10px 0; border-top: 1px solid var(--line); }
+  .place:first-of-type { border-top: 0; padding-top: 2px; }
+  .place-title { font-weight: 650; font-size: 1.0rem; }
+  .place-sub { color: var(--ink-2); font-size: 0.875rem; margin-bottom: 8px; }
+  .strip { display: flex; gap: 6px; margin: 8px 0 10px; flex-wrap: wrap; }
+  .slot {
+    width: 34px; height: 46px; border-radius: 6px 6px 10px 10px; display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 3px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; position: relative;
+    border: 1px solid transparent; color: #fff;
+  }
+  .slot.old { opacity: 0.5; }
+  .slot.empty { background: transparent; border: 1.5px dashed var(--line-strong); color: var(--ink-3); }
+  .slot.new { outline: 3px solid var(--ink); outline-offset: 1px; opacity: 1; }
+  .slot.c-mavi { background: var(--mavi); }
+  .slot.c-sari { background: var(--sari); color: #3b2f00; }
+  .slot.c-turuncu { background: var(--turuncu); }
+  .slot.c-yesil { background: var(--yesil); }
+  .slot.c-rapid { background: repeating-linear-gradient(135deg, #8a97a7 0 4px, #a9b4c1 4px 8px); }
+  .slot.c-unk { background: var(--line-strong); color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8125rem; color: var(--ink-2); margin: 0 0 12px; }
+  .legend i { display: inline-block; width: 12px; height: 16px; border-radius: 3px 3px 5px 5px; vertical-align: -3px; margin-right: 5px; }
+  .legend i.o { background: var(--ink-3); opacity: .5; }
+  .legend i.e { border: 1.5px dashed var(--line-strong); }
+  .legend i.n { background: var(--mavi); outline: 2px solid var(--ink); outline-offset: 1px; }
+  .lines { margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+  .lines li { padding: 2px 0; }
+  .why { color: var(--ink-2); font-size: 0.875rem; margin-top: 6px; }
+  .plan .notice { margin: 8px 0 0; }
+
+  .cells { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .cells table { width: 100%; border-collapse: collapse; font-size: 0.875rem; min-width: 420px; }
+  .cells td, .cells th { padding: 6px 10px; text-align: left; border-top: 1px solid var(--line); }
+  .cells th { border-top: 0; color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; }
+  .check input { width: 24px; height: 24px; margin-top: 2px; flex: none; }
+  textarea.log { width: 100%; min-height: 120px; font: inherit; font-size: 0.875rem; padding: 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+  ol.next { padding-left: 20px; margin: 8px 0 12px; }
+  ol.next li { margin-bottom: 6px; }
+
+  .savebar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; margin: 0 -16px 8px; padding: 10px 16px; background: var(--ok-bg); color: var(--ok-ink); font-size: 0.9375rem; border-bottom: 1px solid var(--line); }
+  .savebar button { min-height: 36px; padding: 4px 10px; margin-left: 8px; font-size: 0.875rem; background: transparent; color: inherit; border-color: currentColor; }
+  .savebox { border: 1px solid var(--ok-ink); background: var(--ok-bg); color: var(--ok-ink); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+  .savebox dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 0.9375rem; }
+  .savebox dt { opacity: 0.8; }
+  .savebox dd { margin: 0; word-break: break-all; font-weight: 600; }
+  .mapgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+  @media (min-width: 480px) { .mapgrid { grid-template-columns: repeat(6, 1fr); } }
+  .gob { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 4px 6px; min-height: 0; font-weight: 600; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; }
+  .gob.sel { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+  .gob.touched { background: var(--warn-bg); border-color: var(--warn-ink); }
+  .bars { display: flex; gap: 2px; align-items: flex-end; }
+  .bar { width: 9px; height: 26px; border-radius: 2px 2px 4px 4px; }
+  .bar.old { opacity: 0.85; }
+  .bar.empty { border: 1.5px dashed var(--line-strong); background: transparent; }
+  .bar.new { outline: 2px solid var(--ink); outline-offset: 1px; opacity: 1; }
+  .bar.c-mavi { background: var(--mavi); } .bar.c-sari { background: var(--sari); } .bar.c-turuncu { background: var(--turuncu); }
+  .bar.c-yesil { background: var(--yesil); } .bar.c-unk { background: var(--line-strong); }
+  .bar.c-rapid { background: repeating-linear-gradient(135deg, #8a97a7 0 3px, #a9b4c1 3px 6px); }
+  table.det { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  table.det th, table.det td { padding: 6px 6px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+  table.det th { color: var(--ink-2); border-top: 0; font-weight: 600; }
+  .badge { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--primary); color: var(--on-primary); font-size: 0.75rem; margin-left: 4px; }
+  .detwrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sp 0.8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="savebar" class="savebar hidden" role="status"></div>
+  <header>
+    <h1>Tank haritası</h1>
+    <p class="lede">Dondurulacak örnek için en uygun yeri bulur. Seçtiğiniz Excel dosyası bu cihazın tarayıcısında işlenir, hiçbir yere gönderilmez.</p>
+  </header>
+
+  <section id="s-file">
+    <h2>Harita dosyası</h2>
+    <label style="display:block;position:relative">
+      <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <span class="btn btn-block" id="file-btn">Excel dosyasını seç</span>
+    </label>
+    <p class="small muted" style="margin-top:8px">OneDrive uygulamasından güncel dosyayı seçin. Orijinal dosyaya dokunulmaz, değişiklikler yeni bir kopyaya yazılır.</p>
+    <div id="file-status" aria-live="polite"></div>
+  </section>
+
+  <section id="s-search" class="hidden">
+    <h2>Hasta ara</h2>
+    <div class="row2">
+      <label class="field"><span>Ad veya soyad</span><input type="text" id="q-name" autocomplete="off" autocapitalize="characters" placeholder="ör. ahmet yılmaz"></label>
+      <label class="field"><span>Tarih (isteğe bağlı)</span><input type="date" id="q-date"></label>
+    </div>
+    <div class="actions" style="margin:-4px 0 8px"><button type="button" class="quiet" id="q-clear">Aramayı temizle</button></div>
+    <div id="q-out" aria-live="polite"></div>
+  </section>
+
+  <section id="s-sample" class="hidden">
+    <h2>Dondurulacak örnek</h2>
+    <div class="row2">
+      <label class="field"><span>Soyad</span><input type="text" id="soyad" autocomplete="off" autocapitalize="characters"></label>
+      <label class="field"><span>Ad</span><input type="text" id="ad" autocomplete="off" autocapitalize="characters"></label>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Eşi (isteğe bağlı)</span><input type="text" id="esi" autocomplete="off" autocapitalize="characters"></label>
+      <label class="field"><span>Tarih</span><input type="date" id="tarih"></label>
+    </div>
+    <fieldset class="tanks"><legend>Örnek türü</legend><div class="chips">
+      <label class="chip"><input type="radio" name="stype" value="embryo" checked><span>Embriyo / oosit</span></label>
+      <label class="chip"><input type="radio" name="stype" value="sperm"><span>Sperm</span></label>
+    </div></fieldset>
+    <div id="tank-pick"></div>
+    <div id="embryo-fields">
+      <div class="small" style="font-weight:600;color:var(--ink-2);margin-bottom:6px">Straw'lar</div>
+      <div class="straws" id="straws"></div>
+    </div>
+    <div id="sperm-fields" class="hidden">
+      <label class="field"><span>Hücre</span><input type="text" id="sp-hucre" value="EJAKÜLAT-CA" autocomplete="off" autocapitalize="characters" placeholder="ör. EJAKÜLAT-CA, TESE"></label>
+      <div class="row2">
+        <label class="field"><span>Vial sayısı</span><input type="number" id="sp-n" min="1" max="20" value="1" inputmode="numeric"></label>
+        <label class="field"><span>Vial notu (isteğe bağlı)</span><input type="text" id="sp-note" autocomplete="off" placeholder="ör. (100 MİLYON)"></label>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="secondary" id="add-straw">Straw ekle</button>
+      <button type="button" id="find">Yer öner</button>
+    </div>
+    <div id="form-msg" aria-live="polite"></div>
+  </section>
+
+  <section id="s-plans" class="hidden">
+    <h2>Öneriler</h2>
+    <div class="legend" aria-hidden="true">
+      <span><i class="o"></i>dolu</span><span><i class="e"></i>boş</span><span><i class="n"></i>yeni straw</span>
+    </div>
+    <div id="plans"></div>
+  </section>
+
+  <section id="s-confirm" class="hidden">
+    <h2>Onay</h2>
+    <div id="confirm-body"></div>
+  </section>
+
+  <section id="s-done" class="hidden">
+    <h2>Dosya hazır</h2>
+    <div id="done-body"></div>
+  </section>
+
+  <section id="s-map" class="hidden">
+    <h2>Harita</h2>
+    <div class="row2">
+      <label class="field"><span>Bölüm</span><select id="map-sec"></select></label>
+      <label class="field"><span>Kanister</span><select id="map-can"></select></label>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="n" style="background:var(--mavi)"></i>dolu</span><span><i class="e"></i>boş</span><span><i class="n"></i>yazılan / aranan</span><span><i class="n" style="background:var(--line-strong);outline:0"></i>renk yazılı değil</span>
+    </div>
+    <p class="small muted" id="map-sum"></p>
+    <div id="map-grid" class="mapgrid"></div>
+    <div id="map-detail"></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* Tank haritası çekirdeği: okuma, yer önerme, güvenli yazma.
+   Tarayıcıda global `TankCore`, Node'da module.exports olarak kullanılır. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TankCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- Sabitler ---------- */
+  var BASES = [1, 9, 17, 25, 33, 41];           // kanister bloklarının başladığı sütunlar (A, I, Q, Y, AG, AO)
+  var COLORS = ['MAVİ', 'SARI', 'TURUNCU', 'YEŞİL'];
+  var POS_COLOR = { 1: 'MAVİ', 2: 'SARI', 3: 'TURUNCU', 4: 'YEŞİL' };
+  var GOBLET_CAP = 4;                            // bir alt/üst bölümde en fazla 4 straw
+
+  var SECTIONS = [
+    { id: 't1alt', tank: 'Tank 1', part: 'Alt', sheet: 'TANK 1+2+3', hdr: 5, r0: 6, labelRe: /^\d+A$/i, canisters: [1, 2, 3, 4, 5, 6] },
+    { id: 't1ust', tank: 'Tank 1', part: 'Üst', sheet: 'Tank 1-5 üst', hdr: 4, r0: 5, labelRe: /^\d+$/, canisters: [1, 2, 3, 4, 5, 6] },
+    { id: 't2alt', tank: 'Tank 2', part: 'Alt', sheet: 'TANK 1+2+3', hdr: 133, r0: 134, labelRe: /^\d+$/, canisters: [1] },
+    { id: 't2alt', tank: 'Tank 2', part: 'Alt', sheet: 'TANK 1+2+3', hdr: 133, r0: 134, stop: 256, lenient: true, canisters: [2, 3, 4, 5, 6] },
+    { id: 't5alt', tank: 'Tank 5', part: 'Alt', sheet: 'TANK 5', hdr: 5, r0: 6, labelRe: /^\d+$/, canisters: [1, 2, 3, 4, 5, 6] },
+    { id: 't5ust', tank: 'Tank 5', part: 'Üst', sheet: 'Tank 1-5 üst', hdr: 131, r0: 132, stop: 260, fallback: true, labelRe: /^\d+$/, canisters: [1, 2] }
+  ];
+
+  /* ---------- Yardımcılar ---------- */
+  function colLetter(n) {
+    var s = '';
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function colIndex(letters) {
+    var n = 0;
+    for (var i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+    return n;
+  }
+  function fold(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+      .toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+  function serialToDate(serial) { return new Date(Math.round((serial - 25569) * 86400000)); }
+  function dateToSerial(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 86400000) + 25569; }
+  function fmtSerial(serial) {
+    var d = serialToDate(serial);
+    return ('0' + d.getUTCDate()).slice(-2) + '.' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '.' + d.getUTCFullYear();
+  }
+  function xmlEscape(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function parseVial(v) {
+    var f = fold(v), device = null, color = null;
+    if (/RAPID/.test(f)) device = 'rapid';
+    else if (/VITRIFIT/.test(f)) device = 'vitrifit';
+    else if (/LOCK|CBS/.test(f)) device = 'cryolock';
+    if (/MAVI/.test(f)) color = 'MAVİ';
+    else if (/SARI/.test(f)) color = 'SARI';
+    else if (/TURUNCU/.test(f)) color = 'TURUNCU';
+    else if (/YESIL/.test(f)) color = 'YEŞİL';
+    else if (/BEYAZ/.test(f)) color = 'BEYAZ';
+    return { device: device, color: color };
+  }
+
+  /* ---------- Okuma ---------- */
+  function findSheet(wb, name) {
+    if (wb.Sheets[name]) return wb.Sheets[name];
+    var want = fold(name);
+    for (var i = 0; i < wb.SheetNames.length; i++) {
+      if (fold(wb.SheetNames[i]) === want) return wb.Sheets[wb.SheetNames[i]];
+    }
+    return null;
+  }
+  function realSheetName(wb, name) {
+    if (wb.Sheets[name]) return name;
+    var want = fold(name);
+    for (var i = 0; i < wb.SheetNames.length; i++) if (fold(wb.SheetNames[i]) === want) return wb.SheetNames[i];
+    return null;
+  }
+
+  /* Tank 2 kanister 2-6: düzensiz yerleşim, yalnızca OKUMA (öneri verilmez, kapasite 0) */
+  function parseLenient(sec, cn, b, tag, ws, sheetName, maxRow, cell, text, model) {
+    var last = Math.min(maxRow, sec.stop);
+    var rows = [];
+    for (var r = sec.r0; r <= last; r++) {
+      var lab = text(r, b), has = false;
+      if (fold(lab) === 'NO' || fold(text(r, b + 1)) === 'SOYAD') continue;
+      for (var c = b + 1; c <= b + 6 && !has; c++) if (text(r, c) || (c === b + 4 && cell(r, c))) has = true;
+      if (lab || has) rows.push({ r: r, lab: lab || '—' });
+    }
+    if (!rows.length) return;
+    var raw = [];
+    rows.forEach(function (x) {
+      var lastg = raw[raw.length - 1];
+      if (lastg && lastg.lab === x.lab && lastg.rows[lastg.rows.length - 1] === x.r - 1) lastg.rows.push(x.r);
+      else raw.push({ lab: x.lab, rows: [x.r] });
+    });
+    var can = { id: sec.id + '|K' + cn, tank: sec.tank, part: sec.part, canister: cn, sectionId: sec.id, sheet: sheetName, base: b, groups: [], sampleRow: null, freeSlots: 0, filledSlots: 0 };
+    raw.forEach(function (g, gi) {
+      var group = {
+        id: sec.id + '|K' + cn + '|G' + g.lab + '#' + gi,
+        tank: sec.tank, part: sec.part, canister: cn, goblet: g.lab,
+        canisterId: can.id, gobletKey: sec.tank + '|K' + cn + '|R' + g.lab + '#' + gi,
+        sheet: sheetName, base: b, order: gi, kind: 'readonly', maxFill: 0,
+        slots: [], filled: 0, suspect: 0, type: 'empty', usedColors: [], patients: {}
+      };
+      g.rows.forEach(function (rr, idx) {
+        var soyad = text(rr, b + 1), ad = text(rr, b + 2), esi = text(rr, b + 3);
+        var tc = cell(rr, b + 4), hucre = text(rr, b + 5), vial = text(rr, b + 6);
+        var tarihSerial = null, tarihText = '';
+        if (tc && tc.v !== null && tc.v !== undefined) {
+          if (typeof tc.v === 'number') { tarihSerial = tc.v; tarihText = fmtSerial(tc.v); }
+          else tarihText = String(tc.v).trim();
+        }
+        var any = soyad || ad || esi || hucre || vial || tarihText;
+        var status = !any ? 'empty' : ((soyad || ad) ? 'filled' : 'suspect');
+        var pv = parseVial(vial);
+        group.slots.push({ row: rr, pos: idx + 1, status: status, soyad: soyad, ad: ad, esi: esi, tarihSerial: tarihSerial, tarihText: tarihText, hucre: hucre, vial: vial, device: pv.device, color: pv.color });
+        if (status === 'filled') {
+          group.filled++;
+          if (can.sampleRow === null) can.sampleRow = rr;
+          var key = fold(soyad) + '|' + fold(ad);
+          if (!group.patients[key]) group.patients[key] = { count: 0, serials: [] };
+          group.patients[key].count++;
+          if (tarihSerial !== null) group.patients[key].serials.push(tarihSerial);
+          if (!model.patientIndex[key]) model.patientIndex[key] = {};
+          model.patientIndex[key][group.id] = true;
+        } else if (status === 'suspect') {
+          group.suspect++;
+          if (can.sampleRow === null) can.sampleRow = rr;
+        }
+        if (status !== 'empty') {
+          if (pv.color && group.usedColors.indexOf(pv.color) < 0) group.usedColors.push(pv.color);
+          if (pv.device === 'rapid') group.type = 'rapid';
+          else if (group.type !== 'rapid') group.type = 'color';
+        }
+      });
+      group.occupied = group.filled + group.suspect;
+      group.emptyRows = group.slots.filter(function (s) { return s.status === 'empty'; });
+      group.capacity = 0;
+      can.filledSlots += group.occupied;
+      can.groups.push(group);
+      model.groups.push(group);
+    });
+    if (can.groups.length) model.canisters.push(can);
+  }
+
+  /* XLSX = SheetJS nesnesi, wb = XLSX.read(...) sonucu (cellDates KAPALI: tarihler seri sayı olarak gelir) */
+  function parseWorkbook(XLSX, wb) {
+    var model = { groups: [], canisters: [], issues: [], patientIndex: {} };
+    var enc = XLSX.utils.encode_cell;
+
+    SECTIONS.forEach(function (sec) {
+      var ws = findSheet(wb, sec.sheet);
+      var sheetName = realSheetName(wb, sec.sheet);
+      if (!ws) { model.issues.push(sec.tank + ' ' + sec.part + ': "' + sec.sheet + '" sayfası bulunamadı, bu bölüm atlandı.'); return; }
+
+      function cell(r, c) { return ws[enc({ r: r - 1, c: c - 1 })]; }
+      function text(r, c) {
+        var x = cell(r, c);
+        if (!x || x.v === null || x.v === undefined) return '';
+        return String(x.v).trim();
+      }
+      var maxRow = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).e.r + 1 : 0;
+
+      sec.canisters.forEach(function (cn) {
+        var b = BASES[cn - 1];
+        var tag = sec.tank + ' ' + sec.part + ' Kanister ' + cn;
+        if (sec.lenient) { parseLenient(sec, cn, b, tag, ws, sheetName, maxRow, cell, text, model); return; }
+        if (fold(text(sec.hdr, b)) !== 'NO' || fold(text(sec.hdr, b + 1)) !== 'SOYAD') {
+          if (sec.fallback && cn > 1) { parseLenient(sec, cn, b, tag, ws, sheetName, maxRow, cell, text, model); return; }
+          model.issues.push(tag + ': başlık satırı beklenen yerde değil, bu kanister atlandı.');
+          return;
+        }
+        // etiketleri aşağı doğru tara
+        var rows = [];
+        for (var r = sec.r0; r <= maxRow; r++) {
+          var lab = text(r, b);
+          if (!lab || !sec.labelRe.test(lab)) break;
+          rows.push({ r: r, lab: lab });
+        }
+        // etikete göre grupla
+        var raw = [];
+        rows.forEach(function (x) {
+          var last = raw[raw.length - 1];
+          if (last && last.lab === x.lab) last.rows.push(x.r);
+          else raw.push({ lab: x.lab, rows: [x.r] });
+        });
+        // doğrulama: 30 goblet, 1..30 sıralı, her biri en az 4 satır
+        var ok = raw.length === 30;
+        if (ok) raw.forEach(function (g, i) { if (parseInt(g.lab, 10) !== i + 1 || g.rows.length < GOBLET_CAP) ok = false; });
+        if (!ok) {
+          if (sec.fallback && cn > 1) { parseLenient(sec, cn, b, tag, ws, sheetName, maxRow, cell, text, model); return; }
+          model.issues.push(tag + ': goblet düzeni beklenenden farklı (' + raw.length + ' goblet bulundu), bu kanister atlandı.');
+          return;
+        }
+
+        var can = { id: sec.id + '|K' + cn, tank: sec.tank, part: sec.part, canister: cn, sectionId: sec.id, sheet: sheetName, base: b, groups: [], sampleRow: null, freeSlots: 0, filledSlots: 0 };
+
+        raw.forEach(function (g, gi) {
+          var group = {
+            id: sec.id + '|K' + cn + '|G' + parseInt(g.lab, 10),
+            tank: sec.tank, part: sec.part, canister: cn, goblet: parseInt(g.lab, 10),
+            canisterId: can.id, gobletKey: sec.tank + '|K' + cn + '|G' + parseInt(g.lab, 10),
+            sheet: sheetName, base: b, order: gi, kind: 'goblet', maxFill: GOBLET_CAP,
+            slots: [], filled: 0, suspect: 0, type: 'empty', usedColors: [], patients: {}
+          };
+          g.rows.forEach(function (rr, idx) {
+            var soyad = text(rr, b + 1), ad = text(rr, b + 2), esi = text(rr, b + 3);
+            var tc = cell(rr, b + 4), hucre = text(rr, b + 5), vial = text(rr, b + 6);
+            var tarihSerial = null, tarihText = '';
+            if (tc && tc.v !== null && tc.v !== undefined) {
+              if (typeof tc.v === 'number') { tarihSerial = tc.v; tarihText = fmtSerial(tc.v); }
+              else tarihText = String(tc.v).trim();
+            }
+            var any = soyad || ad || esi || hucre || vial || tarihText;
+            var status = !any ? 'empty' : ((soyad || ad) ? 'filled' : 'suspect');
+            var pv = parseVial(vial);
+            var slot = { row: rr, pos: idx + 1, status: status, soyad: soyad, ad: ad, esi: esi, tarihSerial: tarihSerial, tarihText: tarihText, hucre: hucre, vial: vial, device: pv.device, color: pv.color };
+            group.slots.push(slot);
+            if (status === 'filled') {
+              group.filled++;
+              if (can.sampleRow === null) can.sampleRow = rr;
+              var key = fold(soyad) + '|' + fold(ad);
+              if (!group.patients[key]) group.patients[key] = { count: 0, serials: [] };
+              group.patients[key].count++;
+              if (tarihSerial !== null) group.patients[key].serials.push(tarihSerial);
+              if (!model.patientIndex[key]) model.patientIndex[key] = {};
+              model.patientIndex[key][group.id] = true;
+            } else if (status === 'suspect') {
+              group.suspect++;
+              if (can.sampleRow === null) can.sampleRow = rr;
+            }
+            if (status !== 'empty') {
+              if (pv.color && group.usedColors.indexOf(pv.color) < 0) group.usedColors.push(pv.color);
+              if (pv.device === 'rapid') group.type = 'rapid';
+              else if (group.type !== 'rapid') group.type = 'color';
+            }
+          });
+          group.occupied = group.filled + group.suspect;
+          group.emptyRows = group.slots.filter(function (s) { return s.status === 'empty'; });
+          group.capacity = Math.max(0, Math.min(group.emptyRows.length, group.maxFill - group.occupied));
+          can.freeSlots += group.capacity;
+          can.filledSlots += group.occupied;
+          can.groups.push(group);
+          model.groups.push(group);
+        });
+        model.canisters.push(can);
+      });
+    });
+    parseExtra(XLSX, wb, model);
+    return model;
+  }
+
+  /* ---------- Ek sayfalar: Tank 4, Yeni sperm, Sayfa1, Küçük tank ---------- */
+  var EXTRA = [
+    { sheet: 'TANK 4', sectionId: 'tank4', tank: 'Tank 4', mode: 'headers' },
+    { sheet: 'YENİ SPERM', sectionId: 'ysperm', tank: 'Yeni sperm', mode: 'headers' },
+    { sheet: 'Sayfa1', sectionId: 'sayfa1', tank: 'Sayfa1 (eski sperm)', mode: 'headers' },
+    { sheet: 'TANK 1+2+3', sectionId: 'ktank', tank: 'Küçük tank (Tank 3)', mode: 'ktank', col: 52 }
+  ];
+
+  function parseExtra(XLSX, wb, model) {
+    var enc = XLSX.utils.encode_cell;
+    EXTRA.forEach(function (cfg) {
+      var ws = findSheet(wb, cfg.sheet), sheetName = realSheetName(wb, cfg.sheet);
+      if (!ws || !ws['!ref']) { model.issues.push(cfg.tank + ': "' + cfg.sheet + '" sayfası bulunamadı, atlandı.'); return; }
+      var rng = XLSX.utils.decode_range(ws['!ref']);
+      var maxRow = rng.e.r + 1, maxCol = rng.e.c + 1;
+      var merges = ws['!merges'] || [];
+      function merged(r, c0, c1) {
+        return merges.some(function (mg) { return r - 1 >= mg.s.r && r - 1 <= mg.e.r && mg.e.c >= c0 - 1 && mg.s.c <= c1 - 1; });
+      }
+      function cell(r, c) { return ws[enc({ r: r - 1, c: c - 1 })]; }
+      function text(r, c) { if (r < 1 || c < 1) return ''; var x = cell(r, c); return (!x || x.v === null || x.v === undefined) ? '' : String(x.v).trim(); }
+
+      var blocks = [];
+      if (cfg.mode === 'headers') {
+        var byCol = {};
+        for (var r = 1; r <= maxRow; r++) {
+          for (var c = 1; c <= maxCol; c++) {
+            if (fold(text(r, c)) === 'NO' && fold(text(r, c + 1)) === 'SOYAD') (byCol[c] = byCol[c] || []).push(r);
+          }
+        }
+        Object.keys(byCol).forEach(function (ck) {
+          var col = +ck, rows = byCol[ck];
+          rows.forEach(function (h, i) {
+            var cn = null, left = col > 1 ? cell(h, col - 1) : null;
+            if (left && typeof left.v === 'number') cn = left.v;
+            else if (left && /\d+/.test(String(left.v || ''))) cn = parseInt(String(left.v).match(/\d+/)[0], 10);
+            for (var up = 1; up <= 3 && cn === null; up++) {
+              var mm = text(h - up, col).match(/CAN[İI]STER\s*(\d+)/i);
+              if (mm) cn = parseInt(mm[1], 10);
+            }
+            blocks.push({ col: col, from: h + 1, to: i + 1 < rows.length ? rows[i + 1] - 1 : maxRow, cn: cn, stopAtBlank: false });
+          });
+        });
+      } else {
+        var col2 = cfg.col, heads = [];
+        for (var r2 = 1; r2 <= maxRow; r2++) {
+          var m2 = text(r2, col2).match(/^CAN[İI]STER\s*(\d+)/i);
+          if (m2) heads.push({ r: r2, cn: parseInt(m2[1], 10) });
+        }
+        heads.forEach(function (h, i) {
+          blocks.push({ col: col2, from: h.r + 1, to: i + 1 < heads.length ? heads[i + 1].r - 1 : maxRow, cn: h.cn, stopAtBlank: true });
+        });
+      }
+
+      var usedCn = {}, seq = 0, ids = {};
+      blocks.forEach(function (bl) {
+        seq++;
+        var cn = bl.cn === null ? 900 + seq : bl.cn;
+        while (usedCn[cn]) cn += 100;
+        // etiketleri topla
+        var items = [];
+        for (var r = bl.from; r <= bl.to; r++) {
+          var raw = text(r, bl.col);
+          if (!raw) { if (bl.stopAtBlank && items.length) break; continue; }
+          var f = fold(raw);
+          if (f === 'HARF' || f === 'NO') continue;
+          if (!/^[A-Z]{1,2}( ?\d+)?$/.test(f)) continue;
+          items.push({ r: r, lab: f });
+        }
+        if (items.length < 3) return;
+        usedCn[cn] = true;
+
+        // tür tespiti
+        var labs = items.map(function (x) { return x.lab; });
+        function runsOf(keyFn) {
+          var out = [];
+          items.forEach(function (x) {
+            var k = keyFn(x.lab), last = out[out.length - 1];
+            if (last && last.key === k) last.rows.push(x.r); else out.push({ key: k, lab: x.lab, rows: [x.r] });
+          });
+          return out;
+        }
+        var kind, runs;
+        var posShare = labs.filter(function (l) { return /^[A-Z]\d$/.test(l); }).length / labs.length;
+        if (posShare >= 0.85) { kind = 'pos'; runs = runsOf(function (l) { return l.charAt(0); }); }
+        else if (labs.every(function (l) { return /^[A-Z][UA]$/.test(l); })) { kind = 'goblet'; runs = runsOf(function (l) { return l; }); }
+        else if (labs.every(function (l) { return /^[A-Z]$/.test(l); })) {
+          runs = runsOf(function (l) { return l; });
+          var big = runs.filter(function (x) { return x.rows.length >= 3; }).length;
+          kind = big >= runs.length / 2 ? 'goblet' : 'list';
+        } else { kind = 'list'; runs = runsOf(function (l) { return l; }); }
+        var isUA = kind === 'goblet' && labs.every(function (l) { return /^[A-Z][UA]$/.test(l); });
+
+        var can = { id: cfg.sectionId + '|K' + cn, tank: cfg.tank, part: '', canister: cn, sectionId: cfg.sectionId, sheet: sheetName, base: bl.col, kind: kind, groups: [], sampleRow: null, freeSlots: 0, filledSlots: 0 };
+        runs.forEach(function (run, gi) {
+          var letter = run.lab.charAt(0), part = '', label = run.lab;
+          if (isUA) { part = run.lab.charAt(1) === 'U' ? 'Üst' : 'Alt'; label = letter; }
+          else if (kind === 'goblet' || kind === 'pos') label = kind === 'pos' ? letter : run.lab;
+          var gid = cfg.sectionId + '|K' + cn + '|G' + label + (part ? '-' + part : '');
+          if (ids[gid]) gid += '#' + gi;
+          ids[gid] = true;
+          var group = {
+            id: gid, tank: cfg.tank, part: part, canister: cn, goblet: label,
+            canisterId: can.id, gobletKey: cfg.tank + '|K' + cn + '|G' + label,
+            sheet: sheetName, base: bl.col, order: gi, kind: kind, maxFill: kind === 'goblet' ? GOBLET_CAP : run.rows.length,
+            slots: [], filled: 0, suspect: 0, type: kind === 'goblet' ? 'empty' : 'sperm', usedColors: [], patients: {}
+          };
+          run.rows.forEach(function (rr, idx) {
+            var b = bl.col;
+            var soyad = text(rr, b + 1), ad = text(rr, b + 2), esi = text(rr, b + 3);
+            var tc = cell(rr, b + 4), hucre = text(rr, b + 5), vial = text(rr, b + 6);
+            var tarihSerial = null, tarihText = '';
+            if (tc && tc.v !== null && tc.v !== undefined) {
+              if (typeof tc.v === 'number') { tarihSerial = tc.v; tarihText = fmtSerial(tc.v); } else tarihText = String(tc.v).trim();
+            }
+            esi = esi.replace(/\u00a0/g, '').trim();
+            var any = soyad || ad || esi || hucre || vial || tarihText;
+            var status = !any ? 'empty' : ((soyad || ad) ? 'filled' : 'suspect');
+            if (status === 'empty' && merged(rr, b + 1, b + 6)) status = 'suspect';
+            var pv = parseVial(vial);
+            var slot = { row: rr, pos: idx + 1, status: status, soyad: soyad, ad: ad, esi: esi, tarihSerial: tarihSerial, tarihText: tarihText, hucre: hucre, vial: vial, device: pv.device, color: pv.color };
+            group.slots.push(slot);
+            if (status === 'filled') {
+              group.filled++;
+              if (can.sampleRow === null) can.sampleRow = rr;
+              var key = fold(soyad) + '|' + fold(ad);
+              if (!group.patients[key]) group.patients[key] = { count: 0, serials: [] };
+              group.patients[key].count++;
+              if (tarihSerial !== null) group.patients[key].serials.push(tarihSerial);
+              if (!model.patientIndex[key]) model.patientIndex[key] = {};
+              model.patientIndex[key][group.id] = true;
+            } else if (status === 'suspect') {
+              group.suspect++;
+              if (can.sampleRow === null) can.sampleRow = rr;
+            }
+            if (status !== 'empty' && kind === 'goblet') {
+              if (pv.color && group.usedColors.indexOf(pv.color) < 0) group.usedColors.push(pv.color);
+              if (pv.device === 'rapid') group.type = 'rapid'; else if (group.type !== 'rapid') group.type = 'color';
+            }
+          });
+          group.occupied = group.filled + group.suspect;
+          group.emptyRows = group.slots.filter(function (x) { return x.status === 'empty'; });
+          group.capacity = Math.max(0, Math.min(group.emptyRows.length, group.maxFill - group.occupied));
+          can.freeSlots += group.capacity;
+          can.filledSlots += group.occupied;
+          can.groups.push(group);
+          model.groups.push(group);
+        });
+        model.canisters.push(can);
+      });
+    });
+  }
+
+  function locLabel(g) {
+    var what = g.kind === 'pos' ? 'Pozisyon ' : (g.kind === 'list' ? 'Harf ' : 'Goblet ');
+    return [g.tank, g.part, 'Kanister ' + g.canister, what + g.goblet].filter(Boolean).join(' · ');
+  }
+
+  /* ---------- Özet ---------- */
+  function summarize(model) {
+    var rows = model.canisters.map(function (c) {
+      var emptyGroups = c.groups.filter(function (g) { return g.occupied === 0; }).length;
+      var partial = c.groups.filter(function (g) { return g.occupied > 0 && g.capacity > 0; }).length;
+      return { id: c.id, label: [c.tank, c.part].filter(Boolean).join(' ') + ' · Kanister ' + c.canister, free: c.freeSlots, emptyGroups: emptyGroups, partial: partial };
+    });
+    var suspect = model.groups.reduce(function (a, g) { return a + g.suspect; }, 0);
+    var totalFree = rows.reduce(function (a, r) { return a + r.free; }, 0);
+    return { rows: rows, totalFree: totalFree, suspect: suspect, groups: model.groups.length };
+  }
+
+  /* ---------- Yer önerme ---------- */
+  function isRapid(device) { return device === 'rapid'; }
+
+  function compatible(group, device) {
+    if (group.capacity <= 0 || group.kind !== 'goblet') return false;
+    if (isRapid(device)) return group.type === 'rapid' || group.type === 'empty';
+    return group.type !== 'rapid';
+  }
+
+  function patientKey(p) { return fold(p.soyad) + '|' + fold(p.ad); }
+
+  function groupById(model) {
+    if (!model._byId) { model._byId = {}; model.groups.forEach(function (g) { model._byId[g.id] = g; }); }
+    return model._byId;
+  }
+  function siblingHalf(model, g) {
+    if (!model._sib) {
+      var by = {};
+      model.groups.forEach(function (x) { (by[x.gobletKey] = by[x.gobletKey] || []).push(x); });
+      model._sib = by;
+    }
+    return (model._sib[g.gobletKey] || []).filter(function (x) { return x.id !== g.id; });
+  }
+
+  // Bir gruba k straw yerleştirmenin puanı + gerekçeleri
+  function scoreGroup(model, g, k, ctx) {
+    var s = 0, why = [], warn = [];
+    var pg = g.patients[ctx.key];
+    if (pg) {
+      s += 50; why.push('Aynı hastanın ' + pg.count + ' straw\'ı bu grupta zaten var');
+      if (ctx.serial !== null && pg.serials.indexOf(ctx.serial) >= 0) { s += 10; why.push('Aynı tarihli kayıt burada'); }
+    }
+    var idx = model.patientIndex[ctx.key] || {};
+    var byId = groupById(model);
+    var sib = siblingHalf(model, g);
+    var sibHas = sib.some(function (x) { return idx[x.id] || ctx.pickedIds.indexOf(x.id) >= 0; });
+    if (!pg && sibHas) { s += 20; why.push('Aynı goblet\'in ' + (g.part === 'Alt' ? 'üst' : 'alt') + ' bölümünde bu hasta var'); }
+    var canHas = false;
+    Object.keys(idx).forEach(function (id) { var x = byId[id]; if (x && x.canisterId === g.canisterId) canHas = true; });
+    ctx.pickedIds.forEach(function (id) { var x = byId[id]; if (x && x.canisterId === g.canisterId) canHas = true; });
+    if (!pg && !sibHas && canHas) { s += 8; why.push('Aynı kanisterde bu hastanın başka örnekleri var'); }
+    if (g.occupied > 0) {
+      s += 15 + 3 * g.occupied;
+      why.push('Yarı dolu grup (' + g.occupied + '/' + g.maxFill + ' dolu), yeni grup açılmaz');
+    } else {
+      why.push('Boş grup, yeni grup açılır');
+    }
+    if (g.occupied + k === g.maxFill) { s += 10; why.push('Grubu tam doldurur'); }
+    s -= g.order * 0.01;
+    return { score: s, why: why, warn: warn };
+  }
+
+  function assignSlots(g, k, device) {
+    // En üstteki boş satırlardan başlayarak k satır seç, renkleri ata
+    var rows = g.emptyRows.slice(0, k);
+    var used = g.usedColors.slice();
+    var out = [], warnings = [];
+    rows.forEach(function (sl) {
+      var color = null;
+      if (!isRapid(device)) {
+        var pref = POS_COLOR[sl.pos];
+        if (pref && used.indexOf(pref) < 0) color = pref;
+        else {
+          for (var i = 0; i < COLORS.length; i++) if (used.indexOf(COLORS[i]) < 0) { color = COLORS[i]; break; }
+        }
+        if (!color) { color = pref || COLORS[0]; warnings.push('Goblet ' + g.goblet + ' ' + g.part + ': renk tekrarı kaçınılmaz (' + color + ')'); }
+        used.push(color);
+      }
+      out.push({ row: sl.row, pos: sl.pos, color: color });
+    });
+    return { slots: out, warnings: warnings };
+  }
+
+  function vialText(device, color, pos) {
+    if (isRapid(device)) return '1 RAPIDI ' + pos;
+    return '1 ' + (device === 'vitrifit' ? 'VİTRİFİT' : 'CRYOLOCK') + color + ' ' + pos;
+  }
+
+  function buildPlan(model, patient, straws, seedGroup, coverage) {
+    var ctx = { key: patientKey(patient), serial: patient.tarihSerial, pickedIds: [] };
+    var remaining = straws.slice();
+    var placements = [], total = 0, warnings = [], used = {};
+    var first = true;
+
+    while (remaining.length) {
+      var dev = remaining[0].device;
+      var run = 0;
+      while (run < remaining.length && isRapid(remaining[run].device) === isRapid(dev)) run++;
+      var best = null;
+      model.groups.forEach(function (g) {
+        if (used[g.id] || !compatible(g, dev)) return;
+        if (first && seedGroup && g.id !== seedGroup.id) return;
+        var cap = g.capacity;
+        if (!isRapid(dev)) {
+          var free = COLORS.filter(function (c) { return g.usedColors.indexOf(c) < 0; }).length;
+          cap = Math.min(cap, Math.max(free, 1));
+        }
+        var k = Math.min(cap, run);
+        if (k <= 0) return;
+        var sc = scoreGroup(model, g, k, ctx);
+        var val = sc.score + coverage * k;
+        if (!best || val > best.val) best = { g: g, k: k, sc: sc, val: val };
+      });
+      if (!best) break;
+      var take = remaining.splice(0, best.k);
+      var asg = assignSlots(best.g, best.k, dev);
+      var items = asg.slots.map(function (sl, i) {
+        var st = take[i];
+        return { row: sl.row, pos: sl.pos, color: sl.color, device: st.device, hucre: st.hucre, vial: vialText(st.device, sl.color, sl.pos) };
+      });
+      placements.push({ group: best.g, items: items, why: best.sc.why });
+      warnings = warnings.concat(asg.warnings);
+      total += best.sc.score;
+      used[best.g.id] = true;
+      ctx.pickedIds.push(best.g.id);
+      first = false;
+    }
+    if (placements.length > 1) {
+      total -= 60 * (placements.length - 1);
+      warnings.push('Örnekler ' + placements.length + ' farklı gruba bölünüyor. Aynı hastanın straw\'ları tek grupta kalamıyor.');
+    }
+    if (remaining.length) warnings.push(remaining.length + ' straw için uygun yer bulunamadı.');
+    return { score: total, placements: placements, unplaced: remaining.length, warnings: warnings };
+  }
+
+  function planPlacements(model, patient, straws, maxPlans) {
+    maxPlans = maxPlans || 3;
+    if (!straws.length) return [];
+    var ctx0 = { key: patientKey(patient), serial: patient.tarihSerial, pickedIds: [] };
+    var dev = straws[0].device;
+    var run = 0;
+    while (run < straws.length && isRapid(straws[run].device) === isRapid(dev)) run++;
+    // tohum grup adayları
+    var cands = [];
+    model.groups.forEach(function (g) {
+      if (!compatible(g, dev)) return;
+      var cap = g.capacity;
+      if (!isRapid(dev)) {
+        var free = COLORS.filter(function (c) { return g.usedColors.indexOf(c) < 0; }).length;
+        cap = Math.min(cap, Math.max(free, 1));
+      }
+      var k = Math.min(cap, run);
+      if (k <= 0) return;
+      cands.push({ g: g, k: k, s: scoreGroup(model, g, k, ctx0).score });
+    });
+    var byScore = cands.slice().sort(function (a, b) { return b.s - a.s; });
+    var byCover = cands.slice().sort(function (a, b) { return (b.k - a.k) || (b.s - a.s); });
+    var seeds = [], seenSeed = {};
+    byCover.slice(0, 8).concat(byScore.slice(0, 8)).forEach(function (c) {
+      if (!seenSeed[c.g.id]) { seenSeed[c.g.id] = true; seeds.push(c.g); }
+    });
+    var plans = [], seen = {};
+    [35, 0].forEach(function (cov) {          // 35: grupları az tut, 0: boşlukları doldur
+      seeds.forEach(function (sg) {
+        var p = buildPlan(model, patient, straws, sg, cov);
+        var sig = p.placements.map(function (x) { return x.group.id; }).sort().join('+');
+        if (!sig || seen[sig]) return;
+        seen[sig] = true;
+        plans.push(p);
+      });
+    });
+    plans.sort(function (a, b) { return (a.unplaced - b.unplaced) || (b.score - a.score); });
+    return plans.slice(0, maxPlans);
+  }
+
+
+  /* ---------- Sperm yerleştirme ---------- */
+  function compatibleSperm(g) { return g.capacity > 0 && (g.kind === 'pos' || g.kind === 'list'); }
+
+  function scoreSperm(model, g, k, ctx) {
+    if (g.kind !== 'list') return scoreGroup(model, g, k, ctx);
+    var s = 0, why = [];
+    var idx = model.patientIndex[ctx.key] || {}, byId = groupById(model), canHas = false;
+    Object.keys(idx).forEach(function (id) { var x = byId[id]; if (x && x.canisterId === g.canisterId) canHas = true; });
+    ctx.pickedIds.forEach(function (id) { var x = byId[id]; if (x && x.canisterId === g.canisterId) canHas = true; });
+    if (canHas) { s += 8; why.push('Aynı kanisterde bu hastanın başka örnekleri var'); }
+    why.push('Boş harf satırı (' + g.goblet + '), tüm vial\'ler tek satıra yazılır');
+    s -= g.order * 0.01;
+    return { score: s, why: why, warn: [] };
+  }
+
+  function planSperm(model, patient, sperm, maxPlans) {
+    maxPlans = maxPlans || 3;
+    var n = Math.max(1, parseInt(sperm.vials, 10) || 1), note = (sperm.note || '').trim();
+    var key = patientKey(patient);
+
+    function build(seed, coverage) {
+      var ctx = { key: key, serial: patient.tarihSerial, pickedIds: [] };
+      var remaining = n, placements = [], total = 0, warnings = [], used = {}, first = true;
+      while (remaining > 0) {
+        var best = null;
+        model.groups.forEach(function (g) {
+          if (used[g.id] || !compatibleSperm(g)) return;
+          if (first && seed && g.id !== seed.id) return;
+          var k = g.kind === 'list' ? 1 : Math.min(g.capacity, remaining);
+          if (k <= 0) return;
+          var covered = g.kind === 'list' ? remaining : k;
+          var sc = scoreSperm(model, g, k, ctx);
+          var val = sc.score + coverage * covered;
+          if (!best || val > best.val) best = { g: g, k: k, covered: covered, sc: sc, val: val };
+        });
+        if (!best) break;
+        var rows = best.g.emptyRows.slice(0, best.k);
+        var vialTxt = best.g.kind === 'list' ? (remaining + (note ? ' ' + note : '')) : ('1' + (note ? ' ' + note : ''));
+        var items = rows.map(function (sl) { return { row: sl.row, pos: sl.pos, color: null, device: 'sperm', hucre: sperm.hucre, vial: vialTxt }; });
+        placements.push({ group: best.g, items: items, why: best.sc.why });
+        total += best.sc.score; used[best.g.id] = true; ctx.pickedIds.push(best.g.id);
+        remaining -= best.covered; first = false;
+      }
+      if (placements.length > 1) { total -= 60 * (placements.length - 1); warnings.push('Vial\'ler ' + placements.length + ' farklı gruba bölünüyor.'); }
+      if (remaining > 0) warnings.push(remaining + ' vial için uygun yer bulunamadı.');
+      return { score: total, placements: placements, unplaced: remaining, warnings: warnings };
+    }
+
+    var ctx0 = { key: key, serial: patient.tarihSerial, pickedIds: [] };
+    var cands = [];
+    model.groups.forEach(function (g) {
+      if (!compatibleSperm(g)) return;
+      var k = g.kind === 'list' ? 1 : Math.min(g.capacity, n);
+      cands.push({ g: g, k: g.kind === 'list' ? n : k, s: scoreSperm(model, g, k, ctx0).score });
+    });
+    var byScore = cands.slice().sort(function (a, b) { return b.s - a.s; });
+    var byCover = cands.slice().sort(function (a, b) { return (b.k - a.k) || (b.s - a.s); });
+    var seeds = [], seen0 = {};
+    byCover.slice(0, 8).concat(byScore.slice(0, 8)).forEach(function (c) { if (!seen0[c.g.id]) { seen0[c.g.id] = true; seeds.push(c.g); } });
+    var plans = [], seen = {};
+    [35, 0].forEach(function (cov) {
+      seeds.forEach(function (sg) {
+        var p = build(sg, cov);
+        var sig = p.placements.map(function (x) { return x.group.id; }).sort().join('+');
+        if (!sig || seen[sig]) return;
+        seen[sig] = true; plans.push(p);
+      });
+    });
+    plans.sort(function (a, b) { return (a.unplaced - b.unplaced) || (b.score - a.score); });
+    return plans.slice(0, maxPlans);
+  }
+
+  /* ---------- Yazılacak hücreler ---------- */
+  function buildWrites(model, plan, patient) {
+    var writes = [], log = [];
+    var canById = {};
+    model.canisters.forEach(function (c) { canById[c.id] = c; });
+    plan.placements.forEach(function (pl) {
+      var g = pl.group, b = g.base, can = canById[g.canisterId];
+      pl.items.forEach(function (it) {
+        var cols = {
+          soyad: colLetter(b + 1), ad: colLetter(b + 2), esi: colLetter(b + 3),
+          tarih: colLetter(b + 4), hucre: colLetter(b + 5), vial: colLetter(b + 6)
+        };
+        function add(colKey, type, value) {
+          var letter = cols[colKey];
+          var w = { sheet: g.sheet, ref: letter + it.row, type: type, value: value };
+          if (can && can.sampleRow) w.sampleRef = letter + can.sampleRow;
+          writes.push(w);
+        }
+        if (patient.soyad) add('soyad', 's', patient.soyad);
+        if (patient.ad) add('ad', 's', patient.ad);
+        if (patient.esi) add('esi', 's', patient.esi);
+        if (patient.tarihSerial !== null && patient.tarihSerial !== undefined) add('tarih', 'n', patient.tarihSerial);
+        if (it.hucre) add('hucre', 's', it.hucre);
+        add('vial', 's', it.vial);
+        log.push(locLabel(g) + ' · satır ' + it.row + ' (' + g.sheet + ') → ' + it.vial + (it.hucre ? ' · ' + it.hucre : ''));
+      });
+    });
+    return { writes: writes, log: log };
+  }
+
+  /* ---------- Güvenli yazma: yalnızca ilgili hücrelerin XML'ini değiştirir ---------- */
+  function attr(tag, name) {
+    var m = tag.match(new RegExp('\\s' + name + '="([^"]*)"'));
+    return m ? m[1] : null;
+  }
+  function unescAttr(s) { return s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); }
+
+  function sheetPaths(workbookXml, relsXml) {
+    var rels = {};
+    (relsXml.match(/<Relationship\b[^>]*>/g) || []).forEach(function (t) {
+      var id = attr(t, 'Id'), target = attr(t, 'Target');
+      if (id && target) rels[id] = target;
+    });
+    var map = {};
+    (workbookXml.match(/<sheet\b[^>]*>/g) || []).forEach(function (t) {
+      var name = attr(t, 'name'), rid = attr(t, 'r:id');
+      if (name && rid && rels[rid]) {
+        var tg = rels[rid];
+        map[unescAttr(name)] = tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg;
+      }
+    });
+    return map;
+  }
+
+  function cellXml(ref, style, type, value) {
+    var s = style ? ' s="' + style + '"' : '';
+    if (type === 'n') return '<c r="' + ref + '"' + s + '><v>' + value + '</v></c>';
+    return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEscape(value) + '</t></is></c>';
+  }
+
+  function styleOf(xml, ref) {
+    var re = new RegExp('<c r="' + ref + '"([^>]*?)(/>|>)');
+    var m = xml.match(re);
+    if (!m) return null;
+    var s = m[1].match(/\ss="(\d+)"/);
+    return s ? s[1] : null;
+  }
+
+  function patchSheetXml(xml, writes) {
+    var byRow = {};
+    writes.forEach(function (w) {
+      var m = w.ref.match(/^([A-Z]+)(\d+)$/);
+      var r = parseInt(m[2], 10);
+      (byRow[r] = byRow[r] || []).push({ w: w, col: colIndex(m[1]) });
+    });
+    Object.keys(byRow).forEach(function (rk) {
+      var rnum = parseInt(rk, 10);
+      var start = xml.indexOf('<row r="' + rnum + '"');
+      if (start < 0) throw new Error('Satır ' + rnum + ' dosyada bulunamadı.');
+      var tagEnd = xml.indexOf('>', start);
+      var openTag = xml.slice(start, tagEnd + 1);
+      var rowEnd, rowXml;
+      if (openTag.charAt(openTag.length - 2) === '/') {
+        openTag = openTag.slice(0, -2) + '>';
+        rowXml = openTag + '</row>';
+        rowEnd = tagEnd + 1;
+      } else {
+        var close = xml.indexOf('</row>', tagEnd);
+        rowEnd = close + 6;
+        rowXml = xml.slice(start, rowEnd);
+      }
+      rowXml = rowXml.replace(/^(<row\b[^>]*?)\sspans="[^"]*"/, '$1'); // spans ipucu geçersiz kalabilir
+      byRow[rk].sort(function (a, b) { return a.col - b.col; }).forEach(function (it) {
+        var w = it.w;
+        var re = new RegExp('<c r="' + w.ref + '"([^>]*?)(/>|>([\\s\\S]*?)</c>)');
+        var m = rowXml.match(re);
+        var style = null;
+        if (m) { var sm = m[1].match(/\ss="(\d+)"/); style = sm ? sm[1] : null; }
+        if (!style && w.sampleRef) style = styleOf(xml, w.sampleRef);
+        var neu = cellXml(w.ref, style, w.type, w.value);
+        if (m) {
+          rowXml = rowXml.slice(0, m.index) + neu + rowXml.slice(m.index + m[0].length);
+        } else {
+          var insertAt = -1, cre = /<c r="([A-Z]+)\d+"/g, mm;
+          while ((mm = cre.exec(rowXml)) !== null) {
+            if (colIndex(mm[1]) > it.col) { insertAt = mm.index; break; }
+          }
+          if (insertAt < 0) insertAt = rowXml.lastIndexOf('</row>');
+          rowXml = rowXml.slice(0, insertAt) + neu + rowXml.slice(insertAt);
+        }
+      });
+      xml = xml.slice(0, start) + rowXml + xml.slice(rowEnd);
+    });
+    return xml;
+  }
+
+  // JSZip: kütüphane nesnesi, data: ArrayBuffer/Uint8Array, writes: buildWrites().writes
+  function patchXlsx(JSZip, data, writes) {
+    return JSZip.loadAsync(data).then(function (zip) {
+      return Promise.all([
+        zip.file('xl/workbook.xml').async('string'),
+        zip.file('xl/_rels/workbook.xml.rels').async('string')
+      ]).then(function (arr) {
+        var paths = sheetPaths(arr[0], arr[1]);
+        var perSheet = {};
+        writes.forEach(function (w) { (perSheet[w.sheet] = perSheet[w.sheet] || []).push(w); });
+        var jobs = Object.keys(perSheet).map(function (name) {
+          var path = paths[name];
+          if (!path || !zip.file(path)) throw new Error('"' + name + '" sayfasının dosya yolu bulunamadı.');
+          return zip.file(path).async('string').then(function (xml) {
+            zip.file(path, patchSheetXml(xml, perSheet[name]));
+          });
+        });
+        return Promise.all(jobs).then(function () {
+          return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        });
+      });
+    });
+  }
+
+  return {
+    SECTIONS: SECTIONS, COLORS: COLORS,
+    fold: fold, parseVial: parseVial, colLetter: colLetter, colIndex: colIndex,
+    fmtSerial: fmtSerial, dateToSerial: dateToSerial,
+    parseWorkbook: parseWorkbook, summarize: summarize,
+    planPlacements: planPlacements, planSperm: planSperm, locLabel: locLabel, buildWrites: buildWrites,
+    patchXlsx: patchXlsx, patchSheetXml: patchSheetXml
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.TankCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { bytes: null, model: null, fileName: '', lastModified: null, plans: [], chosen: -1, patient: null, session: [], tanks: null, touched: {}, hits: {}, saves: [], mapSel: { sec: null, can: null, gid: null } };
+
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function two(n) { return ('0' + n).slice(-2); }
+  function stamp(d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()); }
+  function niceDate(d) { return two(d.getDate()) + '.' + two(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function goTo(id) {
+    var el = $(id), calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }
+  function colorClass(c) { return { 'MAVİ': 'c-mavi', 'SARI': 'c-sari', 'TURUNCU': 'c-turuncu', 'YEŞİL': 'c-yesil' }[c] || 'c-unk'; }
+
+  /* ---------- Dosya ---------- */
+  function libsReady() { return window.XLSX && window.JSZip; }
+
+  function loadModel(bytes) {
+    var wb = window.XLSX.read(bytes, { type: 'array' });
+    return C.parseWorkbook(window.XLSX, wb);
+  }
+
+  function renderFileStatus() {
+    var m = state.model, sum = C.summarize(m);
+    var html = '<div class="filebar"><strong>' + esc(state.fileName) + '</strong></div>';
+    if (state.lastModified) {
+      html += '<div class="notice warn">Bu dosyanın son değişiklik zamanı: <b>' + esc(niceDate(state.lastModified)) +
+        '</b>. Ekipten biri bu saatten sonra haritayı değiştirdiyse dosyayı yeniden seçin.</div>';
+    }
+    html += '<p class="tally"><b>' + m.canisters.length + '</b> kanister okundu · <b>' + sum.totalFree + '</b> boş yer</p>';
+    if (m.issues.length) {
+      html += '<div class="notice err"><b>Okunamayan bölümler:</b><ul>' + m.issues.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    }
+    if (sum.suspect) {
+      html += '<div class="notice warn">' + sum.suspect + ' satırda isim yok ama başka bilgi yazılı. Bu satırlar boş sayılmadı.</div>';
+    }
+    html += '<details><summary>Kanister doluluğu</summary><table class="cap">' +
+      sum.rows.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td>' + r.free + ' boş yer</td></tr>'; }).join('') + '</table>' +
+      '<p class="small muted" style="margin-top:10px">Okunan bölümler: Tank 1 (alt ve üst), Tank 2 (1. kanister; 2–6 yalnızca okunur, öneri verilmez), Küçük tank (Tank 3), Tank 4, Tank 5 (alt; üst 1. ve 2. kanister), Yeni sperm ve Sayfa1.</p></details>';
+    $('file-status').innerHTML = html;
+    renderTankPick();
+    show('s-search', true);
+    runSearch();
+  }
+
+  var TANK_ORDER = ['Tank 1', 'Tank 2', 'Küçük tank (Tank 3)', 'Tank 4', 'Tank 5', 'Yeni sperm', 'Sayfa1 (eski sperm)'];
+  function renderTankPick() {
+    var free = {}, order = [];
+    state.model.canisters.forEach(function (c) {
+      if (!(c.tank in free)) { free[c.tank] = 0; order.push(c.tank); }
+      free[c.tank] += c.freeSlots;
+    });
+    order.sort(function (a, b) { var x = TANK_ORDER.indexOf(a), y = TANK_ORDER.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+    if (!state.tanks) state.tanks = {};
+    order.forEach(function (t) { if (!(t in state.tanks)) state.tanks[t] = true; });
+    $('tank-pick').innerHTML = '<fieldset class="tanks"><legend>Hangi tanka yerleşsin?</legend><div class="chips">' +
+      order.map(function (t) {
+        return '<label class="chip"><input type="checkbox" data-tank="' + esc(t) + '"' + (state.tanks[t] ? ' checked' : '') + '><span>' + esc(t) + '<small>' + free[t] + ' boş yer</small></span></label>';
+      }).join('') + '</div></fieldset>';
+    [].forEach.call($('tank-pick').querySelectorAll('input[data-tank]'), function (i) {
+      i.addEventListener('change', function () { state.tanks[i.getAttribute('data-tank')] = i.checked; invalidatePlans(); });
+    });
+  }
+
+  $('file').addEventListener('change', function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (!libsReady()) {
+      $('file-status').innerHTML = '<div class="notice err">Gerekli kütüphaneler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>';
+      return;
+    }
+    $('file-status').innerHTML = '<p class="muted"><span class="spin"></span> Dosya okunuyor…</p>';
+    ['s-search', 's-sample', 's-plans', 's-confirm', 's-done'].forEach(function (id) { show(id, false); });
+    var reader = new FileReader();
+    reader.onerror = function () { $('file-status').innerHTML = '<div class="notice err">Dosya okunamadı. Dosyayı yeniden seçin.</div>'; };
+    reader.onload = function () {
+      setTimeout(function () {
+        try {
+          var bytes = new Uint8Array(reader.result);
+          var model = loadModel(bytes);
+          if (!model.canisters.length) {
+            $('file-status').innerHTML = '<div class="notice err">Bu dosyada beklenen tank düzeni bulunamadı.' +
+              (model.issues.length ? '<ul>' + model.issues.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+            return;
+          }
+          state.bytes = bytes; state.model = model; state.fileName = f.name;
+          state.lastModified = f.lastModified ? new Date(f.lastModified) : null;
+          state.plans = []; state.chosen = -1; state.session = []; state.touched = {}; state.hits = {}; state.saves = []; state.mapSel = { sec: null, can: null, gid: null }; show('savebar', false);
+          renderFileStatus();
+          show('s-sample', true);
+          if (!$('tarih').value) { var n = new Date(); $('tarih').value = n.getFullYear() + '-' + two(n.getMonth() + 1) + '-' + two(n.getDate()); }
+          if (!$('straws').children.length) addStraw('cryolock', '');
+        } catch (e) {
+          $('file-status').innerHTML = '<div class="notice err">Dosya açılamadı: ' + esc(e.message || e) + '</div>';
+        }
+      }, 30);
+    };
+    reader.readAsArrayBuffer(f);
+  });
+
+  /* ---------- Form ---------- */
+  function addStraw(device, hucre) {
+    var row = document.createElement('div');
+    row.className = 'straw-row';
+    row.innerHTML =
+      '<select aria-label="Straw türü">' +
+      '<option value="cryolock">Cryolock</option><option value="vitrifit">Vitrifit</option><option value="rapid">Rapid-i</option></select>' +
+      '<input type="text" aria-label="Hücre bilgisi" placeholder="Hücre, ör. D5 (4AA)" autocomplete="off">' +
+      '<button type="button" class="quiet" aria-label="Bu straw\'ı sil">Sil</button>';
+    row.querySelector('select').value = device;
+    row.querySelector('input').value = hucre || '';
+    row.querySelector('button').addEventListener('click', function () {
+      if ($('straws').children.length > 1) { row.remove(); invalidatePlans(); }
+    });
+    $('straws').appendChild(row);
+  }
+  $('add-straw').addEventListener('click', function () {
+    var last = $('straws').lastElementChild;
+    addStraw(last ? last.querySelector('select').value : 'cryolock', last ? last.querySelector('input').value : '');
+    invalidatePlans();
+  });
+  function invalidatePlans() {
+    state.plans = []; state.chosen = -1;
+    show('s-plans', false); show('s-confirm', false); show('s-done', false);
+  }
+  ['soyad', 'ad', 'esi', 'tarih'].forEach(function (id) { $(id).addEventListener('input', invalidatePlans); });
+
+  function sampleType() { return (document.querySelector('input[name="stype"]:checked') || {}).value || 'embryo'; }
+  [].forEach.call(document.querySelectorAll('input[name="stype"]'), function (r) {
+    r.addEventListener('change', function () {
+      var sp = sampleType() === 'sperm';
+      show('embryo-fields', !sp); show('sperm-fields', sp); show('add-straw', !sp);
+      invalidatePlans();
+    });
+  });
+  ['sp-hucre', 'sp-n', 'sp-note'].forEach(function (id) { $(id).addEventListener('input', invalidatePlans); });
+
+  function readForm() {
+    var soyad = $('soyad').value.trim(), ad = $('ad').value.trim(), esi = $('esi').value.trim();
+    var t = $('tarih').value, serial = null;
+    if (t) { var p = t.split('-'); serial = C.dateToSerial(+p[0], +p[1], +p[2]); }
+    var sperm = { hucre: $('sp-hucre').value.trim(), vials: parseInt($('sp-n').value, 10) || 0, note: $('sp-note').value.trim() };
+    var straws = [].map.call($('straws').children, function (r) {
+      return { device: r.querySelector('select').value, hucre: r.querySelector('input').value.trim() };
+    });
+    straws.sort(function (a, b) { return (a.device === 'rapid') - (b.device === 'rapid'); });
+    return { patient: { soyad: soyad, ad: ad, esi: esi, tarihSerial: serial }, straws: straws, sperm: sperm };
+  }
+
+  $('find').addEventListener('click', function () {
+    var f = readForm(), msg = $('form-msg');
+    msg.innerHTML = '';
+    if (!f.patient.soyad || !f.patient.ad) { msg.innerHTML = '<div class="notice err">Soyad ve adı yazın.</div>'; return; }
+    if (f.patient.tarihSerial === null) { msg.innerHTML = '<div class="notice err">Tarihi seçin.</div>'; return; }
+    state.patient = f.patient;
+    var allowed = Object.keys(state.tanks || {}).filter(function (t) { return state.tanks[t]; });
+    if (!allowed.length) { msg.innerHTML = '<div class="notice err">En az bir tank seçin.</div>'; show('s-plans', false); return; }
+    var view = Object.assign({}, state.model, { _byId: null, _sib: null,
+      groups: state.model.groups.filter(function (g) { return allowed.indexOf(g.tank) >= 0; }) });
+    if (sampleType() === 'sperm') {
+      if (f.sperm.vials < 1) { msg.innerHTML = '<div class="notice err">Vial sayısını yazın.</div>'; show('s-plans', false); return; }
+      state.plans = C.planSperm(view, f.patient, f.sperm, 3);
+    } else {
+      state.plans = C.planPlacements(view, f.patient, f.straws, 3);
+    }
+    state.chosen = -1;
+    show('s-confirm', false); show('s-done', false);
+    if (!state.plans.length) {
+      msg.innerHTML = '<div class="notice err">Seçtiğiniz tanklarda bu örnek türü için uygun boş yer bulunamadı. Başka bir tank seçmeyi deneyin.</div>';
+      show('s-plans', false);
+      return;
+    }
+    renderPlans();
+    show('s-plans', true);
+    goTo('s-plans');
+  });
+
+
+  /* ---------- Harita görünümü ---------- */
+  function mapColorClass(sl) { return sl.device === 'rapid' ? 'c-rapid' : colorClass(sl.color); }
+
+  function renderMap() {
+    var m = state.model;
+    if (!m) { show('s-map', false); return; }
+    show('s-map', true);
+    var secs = [], seen = {};
+    m.canisters.forEach(function (c) { if (!seen[c.sectionId]) { seen[c.sectionId] = true; secs.push({ id: c.sectionId, label: [c.tank, c.part].filter(Boolean).join(' · ') }); } });
+    var sel = state.mapSel;
+    if (!sel.sec || !seen[sel.sec]) sel.sec = secs[0].id;
+    $('map-sec').innerHTML = secs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === sel.sec ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('');
+    var cans = m.canisters.filter(function (c) { return c.sectionId === sel.sec; });
+    if (!cans.some(function (c) { return c.canister === sel.can; })) sel.can = cans[0].canister;
+    $('map-can').innerHTML = cans.map(function (c) { return '<option value="' + c.canister + '"' + (c.canister === sel.can ? ' selected' : '') + '>Kanister ' + c.canister + '</option>'; }).join('');
+    var can = cans.filter(function (c) { return c.canister === sel.can; })[0];
+    var touchedCount = 0;
+    can.groups.forEach(function (g) { var t = state.touched[g.id]; if (t) touchedCount += Object.keys(t).length; });
+    $('map-sum').textContent = can.freeSlots + ' boş yer' + (touchedCount ? ' · bu oturumda ' + touchedCount + ' satır yazıldı' : '');
+    $('map-grid').innerHTML = can.groups.map(function (g) {
+      var t = state.touched[g.id] || {};
+      var bars = g.slots.map(function (sl) {
+        if (t[sl.row] || (state.hits[g.id] && state.hits[g.id][sl.row])) return '<span class="bar new ' + mapColorClass(sl) + '"></span>';
+        if (sl.status === 'empty') return '<span class="bar empty"></span>';
+        return '<span class="bar old ' + mapColorClass(sl) + '"></span>';
+      }).join('');
+      var cls = 'gob' + (Object.keys(t).length ? ' touched' : '') + (sel.gid === g.id ? ' sel' : '');
+      var tile = can.part ? g.goblet : (g.goblet + (g.part ? ' ' + (g.part === 'Üst' ? 'Ü' : 'A') : ''));
+      return '<button type="button" class="' + cls + '" data-g="' + esc(g.id) + '" aria-label="' + esc(C.locLabel(g)) + '">' + esc(tile) + '<span class="bars">' + bars + '</span></button>';
+    }).join('');
+    [].forEach.call($('map-grid').querySelectorAll('button[data-g]'), function (b) {
+      b.addEventListener('click', function () { state.mapSel.gid = b.getAttribute('data-g'); renderMap(); });
+    });
+    renderDetail(can);
+  }
+
+  function renderDetail(can) {
+    var g = can.groups.filter(function (x) { return x.id === state.mapSel.gid; })[0];
+    if (!g) { $('map-detail').innerHTML = '<p class="small muted">Ayrıntı için bir goblet seçin.</p>'; return; }
+    var t = state.touched[g.id] || {};
+    var rows = g.slots.map(function (sl) {
+      var who = sl.status === 'empty' ? '<span class="muted">boş</span>' : esc((sl.soyad + ' ' + sl.ad).trim() || '(isim yok)');
+      var badge = t[sl.row] ? '<span class="badge">yeni</span>' : ((state.hits[g.id] && state.hits[g.id][sl.row]) ? '<span class="badge">bulundu</span>' : '');
+      return '<tr><td>' + sl.pos + '<div class="muted">sat. ' + sl.row + '</div></td><td>' + esc(sl.vial || '') + '</td><td>' + who + badge + '</td><td>' + esc(sl.tarihText || '') + '</td><td>' + esc(sl.hucre || '') + '</td></tr>';
+    }).join('');
+    $('map-detail').innerHTML = '<p style="font-weight:650;margin:10px 0 6px">' + esc(C.locLabel(g)) + ' · ' + g.occupied + '/' + g.maxFill + ' dolu</p>' +
+      '<div class="detwrap"><table class="det"><thead><tr><th>Sıra</th><th>Vial</th><th>Hasta</th><th>Tarih</th><th>Hücre</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  $('map-sec').addEventListener('change', function () { state.mapSel.sec = $('map-sec').value; state.mapSel.can = null; state.mapSel.gid = null; renderMap(); });
+  $('map-can').addEventListener('change', function () { state.mapSel.can = +$('map-can').value; state.mapSel.gid = null; renderMap(); });
+
+
+  /* ---------- Arama ---------- */
+  var qTimer = null;
+  function runSearch() {
+    var m = state.model, out = $('q-out');
+    if (!m) return;
+    var raw = $('q-name').value, tokens = C.fold(raw).split(' ').filter(function (x) { return x; });
+    var dv = $('q-date').value, serial = null;
+    if (dv) { var p = dv.split('-'); serial = C.dateToSerial(+p[0], +p[1], +p[2]); }
+    state.hits = {};
+    if (!tokens.length && serial === null) { out.innerHTML = '<p class="small muted">Ad, soyad ya da tarih yazın. Tüm tanklarda aranır.</p>'; renderMap(); return; }
+    if (tokens.length && tokens.join('').length < 2 && serial === null) { out.innerHTML = '<p class="small muted">En az 2 harf yazın.</p>'; return; }
+    var found = [], total = 0;
+    m.groups.forEach(function (g) {
+      var rows = g.slots.filter(function (sl) {
+        if (sl.status === 'empty') return false;
+        if (tokens.length) {
+          var hay = C.fold(sl.soyad + ' ' + sl.ad + ' ' + sl.esi);
+          if (!tokens.every(function (t) { return hay.indexOf(t) >= 0; })) return false;
+        }
+        if (serial !== null && sl.tarihSerial !== serial) return false;
+        return true;
+      });
+      if (rows.length) {
+        found.push({ g: g, rows: rows }); total += rows.length;
+        state.hits[g.id] = {}; rows.forEach(function (sl) { state.hits[g.id][sl.row] = true; });
+      }
+    });
+    if (!found.length) { out.innerHTML = '<div class="notice warn">Eşleşen kayıt bulunamadı.</div>'; renderMap(); return; }
+    var LIMIT = 40, shown = found.slice(0, LIMIT);
+    var html = '<p class="tally"><b>' + total + '</b> straw · <b>' + found.length + '</b> goblet bölümü' + (found.length > LIMIT ? ' (ilk ' + LIMIT + ' gösteriliyor, aramayı daraltın)' : '') + '</p>';
+    html += shown.map(function (f, i) {
+      var g = f.g;
+      return '<article class="plan"><div class="place-title">' + esc(C.locLabel(g)) + '</div>' +
+        '<div class="place-sub">' + esc(g.sheet) + ' sayfası</div>' +
+        '<ul class="lines">' + f.rows.map(function (sl) {
+          return '<li>Satır ' + sl.row + ' → <b>' + esc(sl.vial || '—') + '</b><br><span class="muted">' + esc((sl.soyad + ' ' + sl.ad).trim()) + (sl.tarihText ? ' · ' + esc(sl.tarihText) : '') + (sl.hucre ? ' · ' + esc(sl.hucre) : '') + '</span></li>';
+        }).join('') + '</ul>' +
+        '<div class="actions" style="margin-top:10px"><button type="button" class="secondary" data-find="' + i + '">Haritada göster</button></div></article>';
+    }).join('');
+    out.innerHTML = html;
+    [].forEach.call(out.querySelectorAll('button[data-find]'), function (b) {
+      b.addEventListener('click', function () {
+        var g = shown[+b.getAttribute('data-find')].g;
+        state.mapSel = { sec: g.id.split('|')[0], can: g.canister, gid: g.id };
+        renderMap(); goTo('s-map');
+      });
+    });
+    renderMap();
+  }
+  function scheduleSearch() { clearTimeout(qTimer); qTimer = setTimeout(runSearch, 200); }
+  $('q-name').addEventListener('input', scheduleSearch);
+  $('q-date').addEventListener('input', scheduleSearch);
+  $('q-clear').addEventListener('click', function () { $('q-name').value = ''; $('q-date').value = ''; runSearch(); $('q-name').focus(); });
+
+  /* ---------- Öneriler ---------- */
+  function stripHtml(group, items) {
+    var newRows = {};
+    items.forEach(function (it) { newRows[it.row] = it; });
+    return '<div class="strip" role="img" aria-label="Goblet bölümü">' + group.slots.map(function (sl) {
+      var it = newRows[sl.row];
+      if (it) return '<div class="slot new ' + (it.color ? colorClass(it.color) : (it.device === 'rapid' ? 'c-rapid' : 'c-unk')) + '" title="Yeni">' + sl.pos + '</div>';
+      if (sl.status === 'empty') return '<div class="slot empty">' + sl.pos + '</div>';
+      var cls = sl.device === 'rapid' ? 'c-rapid' : colorClass(sl.color);
+      return '<div class="slot old ' + cls + '">' + sl.pos + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderPlans() {
+    $('plans').innerHTML = state.plans.map(function (p, i) {
+      var n = p.placements.reduce(function (a, x) { return a + x.items.length; }, 0);
+      var kind = p.placements.length === 1 ? 'Tek grupta' : p.placements.length + ' gruba bölünür';
+      var html = '<article class="plan' + (state.chosen === i ? ' chosen' : '') + '">' +
+        '<div class="plan-head"><h3>' + (i + 1) + '. öneri</h3><span>' + kind + ' · ' + n + (sampleType() === 'sperm' ? ' satır' : ' straw') + '</span></div>';
+      p.placements.forEach(function (pl) {
+        var g = pl.group;
+        html += '<div class="place"><div class="place-title">' + esc(C.locLabel(g)) + '</div>' +
+          '<div class="place-sub">' + esc(g.sheet) + ' sayfası</div>' +
+          stripHtml(g, pl.items) +
+          '<ul class="lines">' + pl.items.map(function (it) {
+            return '<li>Satır ' + it.row + ' → <b>' + esc(it.vial) + '</b>' + (it.hucre ? ' · <span style="white-space:nowrap">' + esc(it.hucre) + '</span>' : '') + '</li>';
+          }).join('') + '</ul>' +
+          '<div class="why">' + esc(pl.why.join('. ')) + '.</div></div>';
+      });
+      if (p.warnings.length) html += '<div class="notice warn">' + p.warnings.map(esc).join('<br>') + '</div>';
+      html += '<div class="actions" style="margin-top:12px"><button type="button" data-pick="' + i + '" class="' + (state.chosen === i ? '' : 'secondary') + '">' +
+        (state.chosen === i ? 'Seçildi' : 'Bu öneriyi seç') + '</button></div></article>';
+      return html;
+    }).join('');
+    [].forEach.call($('plans').querySelectorAll('button[data-pick]'), function (b) {
+      b.addEventListener('click', function () { pick(+b.getAttribute('data-pick')); });
+    });
+  }
+
+  function pick(i) {
+    state.chosen = i;
+    renderPlans();
+    renderConfirm();
+    show('s-confirm', true); show('s-done', false);
+    goTo('s-confirm');
+  }
+
+  /* ---------- Onay ve yazma ---------- */
+  function renderConfirm() {
+    var plan = state.plans[state.chosen];
+    var res = C.buildWrites(state.model, plan, state.patient);
+    state.pending = res;
+    var rows = res.writes.map(function (w) {
+      var v = w.type === 'n' ? C.fmtSerial(w.value) : w.value;
+      return '<tr><td>' + esc(w.sheet) + '</td><td>' + esc(w.ref) + '</td><td>' + esc(v) + '</td></tr>';
+    }).join('');
+    $('confirm-body').innerHTML =
+      '<p>' + res.log.length + ' satıra yazılacak. Yalnızca bu hücreler değişir, dosyanın geri kalanı olduğu gibi kalır.</p>' +
+      '<ul class="lines">' + res.log.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+      '<details><summary>Hücre listesi (' + res.writes.length + ')</summary><div class="cells"><table><thead><tr><th>Sayfa</th><th>Hücre</th><th>Değer</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>' +
+      '<label class="check"><input type="checkbox" id="ok"><span>Konumları kontrol ettim. Örneği fiziksel olarak da bu yere koyacağım.</span></label>' +
+      '<div class="actions"><button type="button" id="write" disabled>Güncel dosyayı hazırla</button></div>' +
+      '<div id="write-msg" aria-live="polite"></div>';
+    $('ok').addEventListener('change', function () { $('write').disabled = !$('ok').checked; });
+    $('write').addEventListener('click', doWrite);
+  }
+
+  function outName() {
+    var base = state.fileName.replace(/\.xlsx$/i, '').replace(/_guncel_\d{4}-\d{2}-\d{2}_\d{4}$/, '');
+    return base + '_guncel_' + stamp(new Date()) + '.xlsx';
+  }
+
+  function copyText(txt, ta) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).catch(function () { ta.select(); document.execCommand('copy'); });
+    }
+    ta.select(); try { document.execCommand('copy'); } catch (e) {}
+    return Promise.resolve();
+  }
+
+  function doWrite() {
+    var btn = $('write'), msg = $('write-msg');
+    btn.disabled = true;
+    msg.innerHTML = '<p class="muted"><span class="spin"></span> Dosya hazırlanıyor…</p>';
+    var res = state.pending, name = outName();
+    C.patchXlsx(window.JSZip, state.bytes, res.writes).then(function (out) {
+      // yeni dosyayı belleğe al: sonraki örnek bu güncel haritaya göre önerilsin
+      var newModel = loadModel(out);
+      var planDone = state.plans[state.chosen];
+      planDone.placements.forEach(function (pl) {
+        var t = state.touched[pl.group.id] = state.touched[pl.group.id] || {};
+        pl.items.forEach(function (it) { t[it.row] = true; });
+      });
+      var first = planDone.placements[0].group;
+      state.mapSel = { sec: first.id.split('|')[0], can: first.canister, gid: first.id };
+      state.bytes = out; state.model = newModel; state.fileName = name; state.lastModified = new Date();
+      state.session.push({ time: new Date(), log: res.log.slice(), patient: state.patient });
+      renderFileStatus();
+      renderDone(out, name, res);
+      show('s-done', true);
+      msg.innerHTML = '';
+      goTo('s-done');
+    }).catch(function (e) {
+      btn.disabled = false;
+      msg.innerHTML = '<div class="notice err">Dosya hazırlanamadı: ' + esc(e.message || e) + '. Hiçbir şey değiştirilmedi; konumları Excel\'e elle yazabilirsiniz.</div>';
+    });
+  }
+
+  function logText() {
+    return state.session.map(function (s) {
+      return niceDate(s.time) + ' · ' + s.patient.soyad + ' ' + s.patient.ad + '\n' + s.log.join('\n');
+    }).join('\n\n');
+  }
+
+  function renderDone(out, name, res) {
+    $('done-body').innerHTML =
+      '<div class="notice ok">Yeni dosya: <b>' + esc(name) + '</b>. Orijinal dosya değişmedi.</div>' +
+      '<div class="actions"><button type="button" id="save-btn">Dosyayı kaydet</button>' +
+      '<button type="button" class="secondary" id="show-map">Haritada göster</button></div>' +
+      '<div id="save-msg" aria-live="polite"></div>' +
+      '<p style="margin-top:16px;font-weight:600">Sıradaki adımlar</p>' +
+      '<ol class="next"><li>Kaydettiğiniz dosyayı Excel\'de açıp yazılan satırlara bakın.</li>' +
+      '<li>OneDrive\'daki dosyanın bu arada değişmediğini kontrol edip yükleyin.</li>' +
+      '<li>Telefondaki kopyayı silin, hasta bilgisi içeriyor.</li></ol>' +
+      '<p style="font-weight:600;margin-bottom:6px">Değişiklik günlüğü (bu oturum)</p>' +
+      '<textarea class="log" id="logbox" readonly></textarea>' +
+      '<div class="actions"><button type="button" class="secondary" id="copy-log">Günlüğü kopyala</button>' +
+      '<button type="button" class="secondary" id="again">Yeni örnek ekle</button></div>';
+    $('logbox').value = logText();
+    renderSaves();
+    $('save-btn').addEventListener('click', function () { saveFile(out, name); });
+    $('show-map').addEventListener('click', function () { renderMap(); goTo('s-map'); });
+    $('copy-log').addEventListener('click', function () {
+      copyText($('logbox').value, $('logbox')).then(function () { $('copy-log').textContent = 'Kopyalandı'; });
+    });
+    $('again').addEventListener('click', function () {
+      ['soyad', 'ad', 'esi'].forEach(function (id) { $(id).value = ''; });
+      $('straws').innerHTML = ''; addStraw('cryolock', '');
+      invalidatePlans();
+      goTo('s-sample');
+      $('soyad').focus();
+    });
+  }
+
+  /* Kaydetme sonrası sayfa başa dönerse kayıt ekranına geri götür */
+  var awaitingSave = false, restoreUntil = 0;
+  function restoreView() { if (awaitingSave || Date.now() < restoreUntil) goTo('s-done'); }
+  window.addEventListener('focus', restoreView);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) restoreView(); });
+
+  function sizeText(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
+
+  function renderSaves() {
+    var box = $('save-msg');
+    if (!box) return;
+    if (!state.saves.length) { box.innerHTML = ''; return; }
+    var last = state.saves[state.saves.length - 1];
+    var html = '';
+    if (last.status === 'ok') {
+      html += '<div class="savebox"><b>Kaydedildi</b><dl><dt>Dosya adı</dt><dd>' + esc(last.name) + '</dd><dt>Saat</dt><dd>' + esc(niceDate(last.time)) +
+        '</dd><dt>Boyut</dt><dd>' + esc(sizeText(last.size)) + '</dd></dl>' +
+        '<p class="small" style="margin:10px 0 0">Seçtiğiniz klasörü bu sayfa göremez. Telefonun Dosyalar uygulamasında yukarıdaki adı aratarak bulabilirsiniz. Orada açılmıyorsa kaydetme tamamlanmamıştır, "Dosyayı kaydet"e yeniden basın.</p></div>';
+    } else if (last.status === 'declined') {
+      html += '<div class="notice warn">Kaydetme iptal edildi. İsterseniz yeniden deneyin.</div>';
+    } else {
+      html += '<div class="notice warn">' + esc(last.note || 'Bu görünümde dosya kaydedilemeyebilir. Konumları Excel\'e elle yazın ve günlüğü kopyalayın.') + '</div>';
+    }
+    if (state.saves.length > 1) {
+      html += '<details><summary>Bu oturumda kaydedilenler (' + state.saves.filter(function (x) { return x.status === 'ok'; }).length + ')</summary><ul class="lines">' +
+        state.saves.filter(function (x) { return x.status === 'ok'; }).map(function (x) { return '<li>' + esc(niceDate(x.time)) + ' · ' + esc(x.name) + '</li>'; }).join('') + '</ul></details>';
+    }
+    box.innerHTML = html;
+  }
+
+  function updateSavebar() {
+    var oks = state.saves.filter(function (x) { return x.status === 'ok'; });
+    if (!oks.length) { show('savebar', false); return; }
+    var l = oks[oks.length - 1];
+    $('savebar').innerHTML = 'Son kaydedilen: <b>' + esc(l.name) + '</b> · ' + esc(niceDate(l.time)) + '<button type="button" id="savebar-go">Göster</button>';
+    $('savebar-go').addEventListener('click', function () { goTo('s-done'); });
+    show('savebar', true);
+  }
+
+  function recordSave(rec) {
+    state.saves.push(rec);
+    renderSaves(); updateSavebar();
+    awaitingSave = false; restoreUntil = Date.now() + 5000;
+    setTimeout(restoreView, 80); setTimeout(restoreView, 600); setTimeout(restoreView, 1500);
+  }
+
+  function saveFile(bytes, name) {
+    var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var useP = (window.claude && window.claude.use) ? window.claude.use('downloads') : Promise.resolve(null);
+    awaitingSave = true;
+    useP.then(function (dl) {
+      if (!dl) { return fallbackDownload(blob, name); }
+      return dl.save({ filename: name, data: blob }).then(function () {
+        recordSave({ status: 'ok', name: name, size: blob.size, time: new Date() });
+      }).catch(function (e) {
+        if (e && e.code === 'declined') recordSave({ status: 'declined', name: name, time: new Date() });
+        else fallbackDownload(blob, name);
+      });
+    });
+  }
+  function fallbackDownload(blob, name) {
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      recordSave({ status: 'warn', name: name, time: new Date(), note: 'Bu görünümde indirme engellenmiş olabilir. Dosya inmediyse yukarıdaki konumları Excel\'e elle yazın ve günlüğü kopyalayın.' });
+    } catch (e) {
+      recordSave({ status: 'warn', name: name, time: new Date(), note: 'Bu görünümde dosya kaydedilemiyor. Konumları Excel\'e elle yazın.' });
+    }
+  }
+})();
+</script>
+</body>
+</html>
