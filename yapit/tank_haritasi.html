@@ -1325,8 +1325,9 @@
     var t = state.touched[g.id] || {};
     var rows = g.slots.map(function (sl) {
       var who = sl.status === 'empty' ? '<span class="muted">boş</span>' : esc((sl.soyad + ' ' + sl.ad).trim() || '(isim yok)');
+      var esiLine = sl.status !== 'empty' && sl.esi ? '<div class="muted">Eşi: ' + esc(sl.esi) + '</div>' : '';
       var badge = t[sl.row] ? '<span class="badge">yeni</span>' : ((state.hits[g.id] && state.hits[g.id][sl.row]) ? '<span class="badge">bulundu</span>' : '');
-      return '<tr><td>' + sl.pos + '<div class="muted">sat. ' + sl.row + '</div></td><td>' + esc(sl.vial || '') + '</td><td>' + who + badge + '</td><td>' + esc(sl.tarihText || '') + '</td><td>' + esc(sl.hucre || '') + '</td></tr>';
+      return '<tr><td>' + sl.pos + '<div class="muted">sat. ' + sl.row + '</div></td><td>' + esc(sl.vial || '') + '</td><td>' + who + badge + esiLine + '</td><td>' + esc(sl.tarihText || '') + '</td><td>' + esc(sl.hucre || '') + '</td></tr>';
     }).join('');
     $('map-detail').innerHTML = '<p style="font-weight:650;margin:10px 0 6px">' + esc(C.locLabel(g)) + ' · ' + g.occupied + '/' + g.maxFill + ' dolu</p>' +
       '<div class="detwrap"><table class="det"><thead><tr><th>Sıra</th><th>Vial</th><th>Hasta</th><th>Tarih</th><th>Hücre</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -1371,7 +1372,7 @@
       return '<article class="plan"><div class="place-title">' + esc(C.locLabel(g)) + '</div>' +
         '<div class="place-sub">' + esc(g.sheet) + ' sayfası</div>' +
         '<ul class="lines">' + f.rows.map(function (sl) {
-          return '<li>Satır ' + sl.row + ' → <b>' + esc(sl.vial || '—') + '</b><br><span class="muted">' + esc((sl.soyad + ' ' + sl.ad).trim()) + (sl.tarihText ? ' · ' + esc(sl.tarihText) : '') + (sl.hucre ? ' · ' + esc(sl.hucre) : '') + '</span></li>';
+          return '<li>Satır ' + sl.row + ' → <b>' + esc(sl.vial || '—') + '</b><br><span class="muted">' + esc((sl.soyad + ' ' + sl.ad).trim()) + (sl.esi ? ' · Eşi: ' + esc(sl.esi) : '') + (sl.tarihText ? ' · ' + esc(sl.tarihText) : '') + (sl.hucre ? ' · ' + esc(sl.hucre) : '') + '</span></li>';
         }).join('') + '</ul>' +
         '<div class="actions" style="margin-top:10px"><button type="button" class="secondary" data-find="' + i + '">Haritada göster</button></div></article>';
     }).join('');
